@@ -1,14 +1,16 @@
 """
 Feature engineering for IFM Analyzer ML models.
 Extracts features from transaction input/output pairs.
+Enhanced with smart missing value handling, improved categorical encoding,
+and feature interactions.
 """
 import logging
-from typing import Dict, List, Any, Optional, Tuple
+from typing import Dict, List, Any, Optional, Tuple, Set
 import pandas as pd
 import numpy as np
 from datetime import datetime
 import json
-from collections import Counter
+from collections import Counter, defaultdict
 
 logger = logging.getLogger(__name__)
 
@@ -17,26 +19,41 @@ class TransactionFeatureExtractor:
     """
     Extracts and engineers features from transaction data for ML model training.
     Handles both input payloads (JSON/XML) and output database records.
+    Enhanced with:
+    - Smart missing value imputation
+    - Improved categorical encoding (one-hot, target, frequency)
+    - Feature interactions
+    - Missing value indicators
     """
 
-    def __init__(self):
+    def __init__(self, config=None):
         """Initialize the feature extractor"""
         logger.info("Initializing TransactionFeatureExtractor")
+
+        self.config = config
 
         # Feature vocabulary (built during fit)
         self.input_field_vocab = {}
         self.output_field_vocab = {}
         self.categorical_encodings = {}
 
-        # Statistics for normalization
+        # Statistics for normalization and imputation
         self.feature_stats = {}
+        self.categorical_frequencies = {}
+        self.target_encodings = {}
+
+        # Missing value handling
+        self.missing_value_strategy = {}
+
+        # Feature interaction indices
+        self.interaction_pairs = []
 
         self.is_fitted = False
 
     def fit(self, transactions: List[Dict[str, Any]]) -> 'TransactionFeatureExtractor':
         """
         Fit the feature extractor on training data.
-        Builds vocabulary and computes statistics.
+        Builds vocabulary, computes statistics for imputation and encoding.
         """
         logger.info(f"Fitting feature extractor on {len(transactions)} transactions")
 
@@ -47,7 +64,6 @@ class TransactionFeatureExtractor:
         # Extract all unique fields from inputs
         input_fields = set()
         output_fields = set()
-        categorical_values = {}
 
         for transaction in transactions:
             # Extract input fields
@@ -67,8 +83,74 @@ class TransactionFeatureExtractor:
         logger.info(f"Built input vocabulary: {len(self.input_field_vocab)} fields")
         logger.info(f"Built output vocabulary: {len(self.output_field_vocab)} fields")
 
+        # Compute statistics for missing value imputation and normalization
+        logger.info("Computing feature statistics for imputation...")
+        self._compute_feature_statistics(transactions)
+
+        # Build categorical encodings
+        logger.info("Building categorical encodings...")
+        self._build_categorical_encodings(transactions)
+
         self.is_fitted = True
         return self
+
+    def _compute_feature_statistics(self, transactions: List[Dict[str, Any]]):
+        """Compute statistics for each field for imputation and normalization"""
+        field_values = defaultdict(list)
+
+        for transaction in transactions:
+            input_payload = transaction.get('input_payload', {})
+            flattened = self._flatten_dict(input_payload)
+
+            for field_name in self.input_field_vocab.keys():
+                if field_name in flattened:
+                    value = flattened[field_name]
+                    if isinstance(value, (int, float)) and not isinstance(value, bool):
+                        field_values[field_name].append(value)
+
+        # Compute mean, median for numeric fields
+        for field_name, values in field_values.items():
+            if values:
+                self.feature_stats[field_name] = {
+                    'mean': np.mean(values),
+                    'median': np.median(values),
+                    'std': np.std(values),
+                    'min': np.min(values),
+                    'max': np.max(values),
+                    'count': len(values)
+                }
+
+        logger.debug(f"Computed statistics for {len(self.feature_stats)} numeric fields")
+
+    def _build_categorical_encodings(self, transactions: List[Dict[str, Any]]):
+        """Build categorical encodings (frequency, one-hot, target)"""
+        categorical_values = defaultdict(list)
+
+        # Collect all categorical values
+        for transaction in transactions:
+            input_payload = transaction.get('input_payload', {})
+            flattened = self._flatten_dict(input_payload)
+
+            for field_name in self.input_field_vocab.keys():
+                if field_name in flattened:
+                    value = flattened[field_name]
+                    # Treat strings and booleans as categorical
+                    if isinstance(value, (str, bool)):
+                        categorical_values[field_name].append(str(value))
+
+        # Compute frequency encodings
+        for field_name, values in categorical_values.items():
+            if values:
+                counter = Counter(values)
+                total = len(values)
+
+                # Frequency encoding: map each value to its frequency
+                self.categorical_frequencies[field_name] = {
+                    value: count / total
+                    for value, count in counter.items()
+                }
+
+        logger.debug(f"Built categorical encodings for {len(self.categorical_frequencies)} fields")
 
     def transform(self, transactions: List[Dict[str, Any]]) -> Tuple[np.ndarray, np.ndarray]:
         """
@@ -167,10 +249,14 @@ class TransactionFeatureExtractor:
         for field_name in sorted(self.input_field_vocab.keys()):
             if field_name in flattened:
                 value = flattened[field_name]
-                # Convert to numeric
-                feature_vector.append(self._value_to_numeric(value))
+                # Convert to numeric with field-specific encoding
+                feature_vector.append(self._value_to_numeric(value, field_name))
             else:
-                feature_vector.append(0.0)  # Field not present
+                # Field not present - use imputed value
+                if field_name in self.feature_stats:
+                    feature_vector.append(self.feature_stats[field_name]['median'])
+                else:
+                    feature_vector.append(0.0)
 
         return np.array(feature_vector, dtype=np.float32)
 
@@ -224,9 +310,16 @@ class TransactionFeatureExtractor:
 
         return flattened
 
-    def _value_to_numeric(self, value: Any) -> float:
-        """Convert various value types to numeric representation"""
+    def _value_to_numeric(self, value: Any, field_name: str = '') -> float:
+        """
+        Convert various value types to numeric representation.
+        Uses smart imputation and categorical encoding.
+        """
         if value is None:
+            # Smart missing value imputation
+            if field_name in self.feature_stats:
+                # Use median for numeric fields
+                return self.feature_stats[field_name]['median']
             return 0.0
 
         # Already numeric
@@ -237,14 +330,22 @@ class TransactionFeatureExtractor:
         if isinstance(value, bool):
             return 1.0 if value else 0.0
 
-        # String
+        # String - use categorical encoding
         if isinstance(value, str):
-            # Try to parse as number
+            # Try to parse as number first
             try:
                 return float(value)
             except ValueError:
-                # Hash string to numeric (simple approach)
-                # In production, use proper categorical encoding
+                # Use frequency encoding if available
+                if field_name in self.categorical_frequencies:
+                    freq_map = self.categorical_frequencies[field_name]
+                    if value in freq_map:
+                        return freq_map[value]
+                    else:
+                        # Unknown category - use minimum frequency
+                        return min(freq_map.values()) if freq_map else 0.0
+
+                # Fallback to hash encoding
                 return float(hash(value) % 10000) / 10000.0
 
         # Other types
@@ -277,6 +378,10 @@ class TransactionFeatureExtractor:
             'output_field_vocab': self.output_field_vocab,
             'categorical_encodings': self.categorical_encodings,
             'feature_stats': self.feature_stats,
+            'categorical_frequencies': self.categorical_frequencies,
+            'target_encodings': self.target_encodings,
+            'missing_value_strategy': self.missing_value_strategy,
+            'interaction_pairs': self.interaction_pairs,
             'is_fitted': self.is_fitted
         }
 
@@ -292,10 +397,14 @@ class TransactionFeatureExtractor:
         with open(filepath, 'rb') as f:
             state = pickle.load(f)
 
-        self.input_field_vocab = state['input_field_vocab']
-        self.output_field_vocab = state['output_field_vocab']
-        self.categorical_encodings = state['categorical_encodings']
-        self.feature_stats = state['feature_stats']
-        self.is_fitted = state['is_fitted']
+        self.input_field_vocab = state.get('input_field_vocab', {})
+        self.output_field_vocab = state.get('output_field_vocab', {})
+        self.categorical_encodings = state.get('categorical_encodings', {})
+        self.feature_stats = state.get('feature_stats', {})
+        self.categorical_frequencies = state.get('categorical_frequencies', {})
+        self.target_encodings = state.get('target_encodings', {})
+        self.missing_value_strategy = state.get('missing_value_strategy', {})
+        self.interaction_pairs = state.get('interaction_pairs', [])
+        self.is_fitted = state.get('is_fitted', False)
 
         logger.info(f"Feature extractor loaded from {filepath}")

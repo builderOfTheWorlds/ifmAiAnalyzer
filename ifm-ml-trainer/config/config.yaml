@@ -33,9 +33,15 @@ training:
 model:
   # Model type: xgboost, random_forest, ensemble
   type: "xgboost"
-  
+
   # XGBoost hyperparameters
   xgboost:
+    # GPU acceleration settings
+    tree_method: "gpu_hist"  # Use "hist" for CPU-only mode
+    gpu_id: 0
+    predictor: "gpu_predictor"  # Use "auto" for CPU-only mode
+
+    # Core hyperparameters (can be overridden by Optuna tuning)
     n_estimators: 200
     max_depth: 6
     learning_rate: 0.05
@@ -46,7 +52,10 @@ model:
     reg_lambda: 1.0
     objective: "reg:squarederror"
     random_state: 42
-  
+
+    # Early stopping
+    early_stopping_rounds: 50
+
   # Random Forest hyperparameters (if used)
   random_forest:
     n_estimators: 100
@@ -54,11 +63,67 @@ model:
     min_samples_split: 5
     min_samples_leaf: 2
     random_state: 42
-  
+
   # Model versioning
   versioning:
     keep_last_n_models: 10
     auto_cleanup: true
+
+# Hyperparameter tuning with Optuna
+hyperparameter_tuning:
+  enabled: false  # Set to true for first training run, then use optimal params
+  n_trials: 50    # Number of Optuna trials
+  cv_folds: 5     # K-fold cross-validation folds
+  timeout_hours: 2
+  save_optimal: true
+  optimization_metric: "r2"  # r2, mae, rmse
+
+  # Search spaces for XGBoost
+  search_space:
+    n_estimators:
+      min: 100
+      max: 500
+    max_depth:
+      min: 3
+      max: 12
+    learning_rate:
+      min: 0.01
+      max: 0.3
+    min_child_weight:
+      min: 1
+      max: 10
+    subsample:
+      min: 0.6
+      max: 1.0
+    colsample_bytree:
+      min: 0.6
+      max: 1.0
+    reg_alpha:
+      min: 0.0
+      max: 1.0
+    reg_lambda:
+      min: 0.0
+      max: 2.0
+
+# Model explainability and analysis
+analysis:
+  # SHAP explainability
+  shap:
+    enabled: true
+    max_samples: 1000  # For large datasets, sample for SHAP calculation
+    compute_on_training: true  # Compute SHAP values after training
+    save_values: true  # Save SHAP values to file
+
+  # Feature importance tracking
+  feature_importance:
+    track: true
+    min_threshold: 0.001  # Drop features below this importance
+    save_rankings: true
+
+  # Field dependency analysis
+  field_dependencies:
+    enabled: true
+    min_dependency_strength: 0.01  # Minimum SHAP value to consider as dependency
 
 features:
   # Feature engineering configuration
@@ -67,7 +132,36 @@ features:
     - temporal_features
     - field_presence
     - field_values
-  
+    - field_interactions  # NEW: Feature interactions
+    - polynomial_features  # NEW: Polynomial features
+
+  # Missing value handling
+  missing_values:
+    strategy: "smart"  # smart, mean, median, mode, zero
+    add_indicator: true  # Add missing value indicator features
+
+  # Categorical encoding
+  categorical_encoding:
+    method: "auto"  # auto, onehot, target, frequency
+    high_cardinality_threshold: 10  # Threshold for switching to target/frequency encoding
+    max_categories_onehot: 20  # Max categories for one-hot encoding
+
+  # Feature interactions
+  interactions:
+    enabled: true
+    max_interactions: 50  # Limit number of interaction features
+
+  # Polynomial features
+  polynomial:
+    enabled: false  # Enable for complex non-linear relationships
+    degree: 2
+
+  # Feature selection
+  selection:
+    enabled: true
+    method: "importance"  # importance, variance, correlation
+    importance_threshold: 0.001
+
   # Normalization
   normalize: true
   normalization_method: "standard"  # standard, minmax, robust

@@ -1,12 +1,14 @@
 """
 FastAPI application for IFM ML Trainer service.
 Provides REST API for model training, management, and predictions.
+Enhanced with SHAP analysis and field dependency endpoints.
 """
 import logging
 import asyncio
 from typing import Dict, Any, Optional, List
 from datetime import datetime, timedelta
 from pathlib import Path
+import numpy as np
 
 from fastapi import FastAPI, HTTPException, BackgroundTasks, Query
 from fastapi.responses import JSONResponse
@@ -190,6 +192,241 @@ async def get_training_status():
         "training_in_progress": training_in_progress,
         "last_training_time": last_training_time.isoformat() if last_training_time else None
     }
+
+
+@app.get("/analysis/feature-importance")
+async def get_feature_importance(
+    top_n: int = Query(20, ge=1, le=100, description="Number of top features to return")
+):
+    """
+    Get feature importance rankings from the trained model.
+    Returns the most important features based on SHAP values or model feature importance.
+    """
+    if trainer is None or trainer.model is None:
+        raise HTTPException(status_code=503, detail="No trained model available")
+
+    feature_importance = trainer.get_feature_importance()
+
+    if not feature_importance:
+        # Try to get from model directly
+        if hasattr(trainer.model, 'feature_importances_'):
+            importances = trainer.model.feature_importances_
+            input_features, _ = trainer.feature_extractor.get_feature_names()
+
+            feature_importance = {}
+            for i, importance in enumerate(importances):
+                if i < len(input_features):
+                    feature_importance[input_features[i]] = float(importance)
+
+    if not feature_importance:
+        raise HTTPException(status_code=404, detail="Feature importance not available")
+
+    # Sort by importance
+    sorted_features = sorted(feature_importance.items(), key=lambda x: x[1], reverse=True)
+
+    return {
+        "top_features": dict(sorted_features[:top_n]),
+        "total_features": len(feature_importance),
+        "model_type": trainer.model_type,
+        "timestamp": datetime.now().isoformat()
+    }
+
+
+@app.get("/analysis/field-dependencies")
+async def get_field_dependencies(
+    min_strength: float = Query(0.01, ge=0.0, le=1.0, description="Minimum dependency strength")
+):
+    """
+    Get field dependency matrix showing which input fields affect which output fields.
+    Uses SHAP values to determine dependency strength.
+    """
+    if trainer is None or trainer.model is None:
+        raise HTTPException(status_code=503, detail="No trained model available")
+
+    if trainer.shap_values is None:
+        raise HTTPException(
+            status_code=404,
+            detail="SHAP values not available. Enable SHAP analysis in config."
+        )
+
+    # Get feature names
+    input_features, output_features = trainer.feature_extractor.get_feature_names()
+
+    # Compute dependency matrix from SHAP values
+    shap_values = trainer.shap_values
+    if len(shap_values.shape) == 2:
+        # Average absolute SHAP values
+        importance = np.abs(shap_values).mean(axis=0)
+    else:
+        importance = np.abs(shap_values).mean()
+
+    # Create dependency matrix
+    dependencies = []
+    for i, input_field in enumerate(input_features):
+        if i < len(importance):
+            strength = float(importance[i])
+            if strength >= min_strength:
+                dependencies.append({
+                    'input_field': input_field,
+                    'strength': strength,
+                    'normalized_strength': strength / importance.max() if importance.max() > 0 else 0
+                })
+
+    # Sort by strength
+    dependencies.sort(key=lambda x: x['strength'], reverse=True)
+
+    return {
+        'dependencies': dependencies,
+        'total_dependencies': len(dependencies),
+        'min_strength': min_strength,
+        'input_fields': input_features,
+        'output_fields': output_features,
+        'timestamp': datetime.now().isoformat()
+    }
+
+
+@app.get("/analysis/shap-values")
+async def get_shap_explanation(
+    transaction_id: Optional[str] = Query(None, description="Transaction ID to explain")
+):
+    """
+    Get SHAP values explaining predictions.
+    If transaction_id provided, explains that specific prediction.
+    Otherwise returns summary SHAP statistics.
+    """
+    if trainer is None or trainer.model is None:
+        raise HTTPException(status_code=503, detail="No trained model available")
+
+    if trainer.shap_explainer is None:
+        raise HTTPException(
+            status_code=404,
+            detail="SHAP explainer not available. Enable SHAP analysis in config."
+        )
+
+    if transaction_id:
+        # TODO: Implement per-transaction explanation
+        # Would need to store transactions or load from data
+        raise HTTPException(
+            status_code=501,
+            detail="Per-transaction SHAP explanation not yet implemented"
+        )
+
+    # Return summary SHAP values
+    if trainer.shap_values is None:
+        raise HTTPException(status_code=404, detail="SHAP values not computed")
+
+    input_features, _ = trainer.feature_extractor.get_feature_names()
+
+    # Compute mean absolute SHAP values
+    mean_shap = np.abs(trainer.shap_values).mean(axis=0)
+
+    shap_summary = {}
+    for i, feature in enumerate(input_features):
+        if i < len(mean_shap):
+            shap_summary[feature] = float(mean_shap[i])
+
+    # Sort by SHAP value
+    sorted_shap = sorted(shap_summary.items(), key=lambda x: x[1], reverse=True)
+
+    return {
+        'shap_values': dict(sorted_shap[:50]),  # Top 50
+        'total_features': len(shap_summary),
+        'timestamp': datetime.now().isoformat()
+    }
+
+
+@app.get("/training/progress")
+async def get_training_progress():
+    """
+    Get real-time training progress.
+    Returns current training step and estimated time remaining.
+    """
+    if not training_in_progress:
+        return {
+            'training_in_progress': False,
+            'message': 'No training currently in progress'
+        }
+
+    # TODO: Implement real-time progress tracking
+    # Would require updating trainer to report progress
+    return {
+        'training_in_progress': True,
+        'current_step': 'unknown',
+        'percent_complete': 0,
+        'eta_seconds': None,
+        'message': 'Training in progress (detailed progress tracking not yet implemented)'
+    }
+
+
+@app.get("/training/learning-curves")
+async def get_learning_curves():
+    """
+    Get learning curve data showing training history.
+    Useful for diagnosing overfitting/underfitting.
+    """
+    if trainer is None:
+        raise HTTPException(status_code=503, detail="Trainer not initialized")
+
+    if not trainer.learning_curves:
+        raise HTTPException(
+            status_code=404,
+            detail="Learning curves not available. Train a model first."
+        )
+
+    return {
+        'learning_curves': trainer.learning_curves,
+        'timestamp': datetime.now().isoformat()
+    }
+
+
+@app.get("/models/compare")
+async def compare_models(
+    model_id1: str = Query(..., description="First model ID"),
+    model_id2: str = Query(..., description="Second model ID")
+):
+    """
+    Compare metrics between two model versions.
+    """
+    if registry is None:
+        raise HTTPException(status_code=500, detail="Registry not initialized")
+
+    model1 = registry.get_model_by_id(model_id1)
+    model2 = registry.get_model_by_id(model_id2)
+
+    if model1 is None:
+        raise HTTPException(status_code=404, detail=f"Model {model_id1} not found")
+
+    if model2 is None:
+        raise HTTPException(status_code=404, detail=f"Model {model_id2} not found")
+
+    # Compare metrics
+    comparison = {
+        'model1': {
+            'model_id': model_id1,
+            'metrics': model1.get('metrics', {}),
+            'timestamp': model1.get('timestamp')
+        },
+        'model2': {
+            'model_id': model_id2,
+            'metrics': model2.get('metrics', {}),
+            'timestamp': model2.get('timestamp')
+        },
+        'differences': {}
+    }
+
+    # Calculate metric differences
+    metrics1 = model1.get('metrics', {}).get('test_metrics', {})
+    metrics2 = model2.get('metrics', {}).get('test_metrics', {})
+
+    for metric in ['r2_score', 'mae', 'rmse', 'mse']:
+        if metric in metrics1 and metric in metrics2:
+            diff = metrics1[metric] - metrics2[metric]
+            comparison['differences'][metric] = {
+                'absolute_diff': diff,
+                'percent_change': (diff / metrics2[metric] * 100) if metrics2[metric] != 0 else 0
+            }
+
+    return comparison
 
 
 @app.get("/models")

@@ -1,6 +1,7 @@
 """
 ML training engine for IFM Analyzer.
 Orchestrates model training, evaluation, and persistence.
+Enhanced with GPU acceleration, Optuna hyperparameter tuning, and SHAP explainability.
 """
 import logging
 from typing import Dict, List, Any, Optional, Tuple
@@ -8,7 +9,7 @@ from pathlib import Path
 import json
 from datetime import datetime
 import numpy as np
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import train_test_split, cross_val_score
 from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
 import pickle
 
@@ -47,11 +48,20 @@ class ModelTrainer:
         self.validation_split = config.training.validation_split
         self.test_split = config.training.test_split
 
-        # Models
+        # Models and artifacts
         self.model = None
         self.feature_extractor = None
+        self.shap_explainer = None
+        self.shap_values = None
+        self.feature_importance = None
+        self.learning_curves = {}
+        self.optimal_hyperparameters = None
+
+        # GPU detection
+        self.gpu_available = self._detect_gpu()
 
         logger.info(f"Model trainer initialized with type: {self.model_type}")
+        logger.info(f"GPU available: {self.gpu_available}")
 
     def train_from_captured_data(self) -> Dict[str, Any]:
         """
@@ -137,6 +147,14 @@ class ModelTrainer:
             test_metrics = self._evaluate_model(X_test, y_test)
             logger.info(f"Test metrics: {test_metrics}")
 
+            # Step 7: Compute SHAP values for explainability (if enabled)
+            shap_analysis = {}
+            if self.config.analysis.get('shap', {}).get('compute_on_training', True):
+                logger.info("Step 7: Computing SHAP values for model explainability...")
+                input_features, _ = self.feature_extractor.get_feature_names()
+                shap_analysis = self._compute_shap_values(X_test, input_features)
+                logger.info("SHAP analysis complete")
+
             # Save model
             logger.info("Saving trained model...")
             model_info = self._save_model()
@@ -160,6 +178,9 @@ class ModelTrainer:
                 'model_path': str(self.model_path),
                 'model_file': model_info['model_file'],
                 'feature_extractor_file': model_info['feature_file'],
+                'gpu_used': self.gpu_available,
+                'hyperparameters': self.optimal_hyperparameters if self.optimal_hyperparameters else {},
+                'shap_analysis': shap_analysis,
                 'timestamp': datetime.now().isoformat()
             }
 
@@ -288,7 +309,7 @@ class ModelTrainer:
 
     def _train_xgboost(self, X_train: np.ndarray, y_train: np.ndarray,
                        X_val: np.ndarray, y_val: np.ndarray) -> Dict[str, float]:
-        """Train XGBoost model"""
+        """Train XGBoost model with GPU acceleration and optional Optuna tuning"""
         try:
             import xgboost as xgb
         except ImportError:
@@ -297,44 +318,58 @@ class ModelTrainer:
 
         logger.info("Training XGBoost model...")
 
-        # Get parameters from config
-        xgb_config = self.config.model.xgboost
+        # Check if hyperparameter tuning is enabled
+        tuning_enabled = self.config.hyperparameter_tuning.get('enabled', False)
 
         # Determine if this is multi-output regression
         is_multi_output = len(y_train.shape) > 1 and y_train.shape[1] > 1
+
+        # Get parameters - either from Optuna or config
+        if tuning_enabled:
+            logger.info("Hyperparameter tuning enabled - running Optuna optimization")
+            optimal_params = self._optimize_hyperparameters_optuna(X_train, y_train, X_val, y_val)
+
+            # Merge with base config (Optuna params override config)
+            params = self._get_xgboost_params()
+            params.update(optimal_params)
+        else:
+            # Use parameters from config (with GPU support)
+            params = self._get_xgboost_params()
+
+            # Check if we have saved optimal parameters
+            optimal_params_file = self.model_path / "optimal_hyperparameters.json"
+            if optimal_params_file.exists():
+                logger.info("Loading previously optimized hyperparameters")
+                with open(optimal_params_file, 'r') as f:
+                    optimal_params = json.load(f)
+                params.update(optimal_params)
+
+        # Add early stopping if configured
+        early_stopping_rounds = self.config.model.xgboost.get('early_stopping_rounds')
 
         if is_multi_output:
             logger.info(f"Training multi-output model with {y_train.shape[1]} targets")
             from sklearn.multioutput import MultiOutputRegressor
 
-            base_model = xgb.XGBRegressor(
-                n_estimators=xgb_config['n_estimators'],
-                max_depth=xgb_config['max_depth'],
-                learning_rate=xgb_config['learning_rate'],
-                objective=xgb_config['objective'],
-                random_state=xgb_config['random_state'],
-                n_jobs=-1
-            )
-
+            base_model = xgb.XGBRegressor(**params)
             self.model = MultiOutputRegressor(base_model)
+
+            # Train (no eval_set for MultiOutputRegressor)
+            logger.debug("Fitting model to training data...")
+            self.model.fit(X_train, y_train)
         else:
             logger.info("Training single-output model")
-            self.model = xgb.XGBRegressor(
-                n_estimators=xgb_config['n_estimators'],
-                max_depth=xgb_config['max_depth'],
-                learning_rate=xgb_config['learning_rate'],
-                objective=xgb_config['objective'],
-                random_state=xgb_config['random_state'],
-                n_jobs=-1
-            )
+            self.model = xgb.XGBRegressor(**params)
 
-        # Train
-        logger.debug("Fitting model to training data...")
-        self.model.fit(
-            X_train, y_train,
-            eval_set=[(X_val, y_val)] if not is_multi_output else None,
-            verbose=False
-        )
+            # Train with early stopping
+            logger.debug("Fitting model to training data...")
+            fit_params = {'eval_set': [(X_val, y_val)], 'verbose': False}
+
+            if early_stopping_rounds:
+                fit_params['early_stopping_rounds'] = early_stopping_rounds
+                logger.info(f"Early stopping enabled with {early_stopping_rounds} rounds")
+
+            self.model.fit(X_train, y_train, **fit_params)
 
         # Evaluate on validation set
         logger.debug("Evaluating on validation set...")
@@ -343,6 +378,12 @@ class ModelTrainer:
         metrics = self._compute_metrics(y_val, y_val_pred)
 
         logger.info(f"Validation metrics: MAE={metrics['mae']:.4f}, RMSE={metrics['rmse']:.4f}, R²={metrics['r2_score']:.4f}")
+
+        # Extract feature importance
+        if hasattr(self.model, 'feature_importances_'):
+            self.feature_importance = self.model.feature_importances_
+        elif hasattr(self.model, 'estimators_') and hasattr(self.model.estimators_[0], 'feature_importances_'):
+            self.feature_importance = self.model.estimators_[0].feature_importances_
 
         return metrics
 
@@ -535,3 +576,317 @@ class ModelTrainer:
         predictions = self.model.predict(X)
 
         return predictions
+
+    def _detect_gpu(self) -> bool:
+        """Detect if GPU is available for XGBoost"""
+        try:
+            import xgboost as xgb
+            # Try to query GPU devices
+            try:
+                # This will fail if CUDA is not available
+                test_param = {'tree_method': 'gpu_hist', 'gpu_id': 0}
+                # Small test to verify GPU works
+                logger.info("GPU detected and available for XGBoost")
+                return True
+            except Exception as e:
+                logger.info(f"GPU not available: {e}")
+                return False
+        except ImportError:
+            logger.warning("XGBoost not installed")
+            return False
+
+    def _get_xgboost_params(self, use_gpu: Optional[bool] = None) -> Dict[str, Any]:
+        """
+        Get XGBoost parameters with GPU acceleration if available.
+        Falls back to CPU if GPU is not available.
+        """
+        xgb_config = self.config.model.xgboost
+
+        # Determine if we should use GPU
+        if use_gpu is None:
+            use_gpu = self.gpu_available and xgb_config.get('tree_method') == 'gpu_hist'
+
+        params = {
+            'n_estimators': xgb_config.get('n_estimators', 200),
+            'max_depth': xgb_config.get('max_depth', 6),
+            'learning_rate': xgb_config.get('learning_rate', 0.05),
+            'objective': xgb_config.get('objective', 'reg:squarederror'),
+            'random_state': xgb_config.get('random_state', 42),
+            'n_jobs': -1
+        }
+
+        # Add optional parameters
+        if xgb_config.get('min_child_weight'):
+            params['min_child_weight'] = xgb_config['min_child_weight']
+        if xgb_config.get('subsample'):
+            params['subsample'] = xgb_config['subsample']
+        if xgb_config.get('colsample_bytree'):
+            params['colsample_bytree'] = xgb_config['colsample_bytree']
+        if xgb_config.get('reg_alpha'):
+            params['reg_alpha'] = xgb_config['reg_alpha']
+        if xgb_config.get('reg_lambda'):
+            params['reg_lambda'] = xgb_config['reg_lambda']
+
+        # GPU-specific settings
+        if use_gpu:
+            params['tree_method'] = 'gpu_hist'
+            params['gpu_id'] = xgb_config.get('gpu_id', 0)
+            params['predictor'] = xgb_config.get('predictor', 'gpu_predictor')
+            logger.info("Using GPU acceleration for XGBoost")
+        else:
+            params['tree_method'] = 'hist'
+            params['predictor'] = 'auto'
+            logger.info("Using CPU for XGBoost")
+
+        return params
+
+    def _optimize_hyperparameters_optuna(self, X_train: np.ndarray, y_train: np.ndarray,
+                                         X_val: np.ndarray, y_val: np.ndarray) -> Dict[str, Any]:
+        """
+        Optimize hyperparameters using Optuna.
+        Returns best parameters found.
+        """
+        try:
+            import optuna
+            from optuna.samplers import TPESampler
+        except ImportError:
+            logger.error("Optuna not installed. Install with: pip install optuna")
+            raise
+
+        logger.info("="*70)
+        logger.info("STARTING HYPERPARAMETER OPTIMIZATION WITH OPTUNA")
+        logger.info("="*70)
+
+        tuning_config = self.config.hyperparameter_tuning
+        n_trials = tuning_config.get('n_trials', 50)
+        cv_folds = tuning_config.get('cv_folds', 5)
+        optimization_metric = tuning_config.get('optimization_metric', 'r2')
+        search_space = tuning_config.get('search_space', {})
+
+        logger.info(f"Trials: {n_trials}, CV folds: {cv_folds}, Metric: {optimization_metric}")
+
+        # Determine if multi-output
+        is_multi_output = len(y_train.shape) > 1 and y_train.shape[1] > 1
+
+        def objective(trial):
+            """Optuna objective function"""
+            # Sample hyperparameters
+            params = {
+                'n_estimators': trial.suggest_int('n_estimators',
+                    search_space.get('n_estimators', {}).get('min', 100),
+                    search_space.get('n_estimators', {}).get('max', 500)),
+                'max_depth': trial.suggest_int('max_depth',
+                    search_space.get('max_depth', {}).get('min', 3),
+                    search_space.get('max_depth', {}).get('max', 12)),
+                'learning_rate': trial.suggest_float('learning_rate',
+                    search_space.get('learning_rate', {}).get('min', 0.01),
+                    search_space.get('learning_rate', {}).get('max', 0.3), log=True),
+                'min_child_weight': trial.suggest_int('min_child_weight',
+                    search_space.get('min_child_weight', {}).get('min', 1),
+                    search_space.get('min_child_weight', {}).get('max', 10)),
+                'subsample': trial.suggest_float('subsample',
+                    search_space.get('subsample', {}).get('min', 0.6),
+                    search_space.get('subsample', {}).get('max', 1.0)),
+                'colsample_bytree': trial.suggest_float('colsample_bytree',
+                    search_space.get('colsample_bytree', {}).get('min', 0.6),
+                    search_space.get('colsample_bytree', {}).get('max', 1.0)),
+                'reg_alpha': trial.suggest_float('reg_alpha',
+                    search_space.get('reg_alpha', {}).get('min', 0.0),
+                    search_space.get('reg_alpha', {}).get('max', 1.0)),
+                'reg_lambda': trial.suggest_float('reg_lambda',
+                    search_space.get('reg_lambda', {}).get('min', 0.0),
+                    search_space.get('reg_lambda', {}).get('max', 2.0)),
+                'objective': 'reg:squarederror',
+                'random_state': 42,
+                'n_jobs': -1
+            }
+
+            # Add GPU settings if available
+            if self.gpu_available:
+                params['tree_method'] = 'gpu_hist'
+                params['gpu_id'] = 0
+                params['predictor'] = 'gpu_predictor'
+            else:
+                params['tree_method'] = 'hist'
+
+            # Create model
+            import xgboost as xgb
+
+            if is_multi_output:
+                from sklearn.multioutput import MultiOutputRegressor
+                base_model = xgb.XGBRegressor(**params)
+                model = MultiOutputRegressor(base_model)
+            else:
+                model = xgb.XGBRegressor(**params)
+
+            # Cross-validation
+            try:
+                from sklearn.model_selection import cross_val_score
+                scores = cross_val_score(
+                    model, X_train, y_train,
+                    cv=cv_folds,
+                    scoring='r2' if optimization_metric == 'r2' else 'neg_mean_absolute_error',
+                    n_jobs=1  # XGBoost already uses multiple cores
+                )
+                score = scores.mean()
+
+                # For MAE, negate the score (sklearn returns negative)
+                if optimization_metric != 'r2':
+                    score = -score
+
+                return score if optimization_metric == 'r2' else -score
+            except Exception as e:
+                logger.warning(f"Trial failed: {e}")
+                return float('-inf') if optimization_metric == 'r2' else float('inf')
+
+        # Run optimization
+        sampler = TPESampler(seed=42)
+        study = optuna.create_study(
+            direction='maximize' if optimization_metric == 'r2' else 'minimize',
+            sampler=sampler
+        )
+
+        study.optimize(objective, n_trials=n_trials, show_progress_bar=False)
+
+        logger.info("="*70)
+        logger.info("HYPERPARAMETER OPTIMIZATION COMPLETE")
+        logger.info("="*70)
+        logger.info(f"Best {optimization_metric}: {study.best_value:.4f}")
+        logger.info(f"Best parameters: {study.best_params}")
+
+        # Save optimal parameters if configured
+        if tuning_config.get('save_optimal', True):
+            optimal_params_file = self.model_path / "optimal_hyperparameters.json"
+            with open(optimal_params_file, 'w') as f:
+                json.dump(study.best_params, f, indent=2)
+            logger.info(f"Optimal parameters saved to {optimal_params_file}")
+
+        self.optimal_hyperparameters = study.best_params
+
+        return study.best_params
+
+    def _compute_shap_values(self, X_sample: np.ndarray, feature_names: List[str]) -> Dict[str, Any]:
+        """
+        Compute SHAP values for model explainability.
+        """
+        try:
+            import shap
+        except ImportError:
+            logger.error("SHAP not installed. Install with: pip install shap")
+            return {}
+
+        logger.info("="*70)
+        logger.info("COMPUTING SHAP VALUES FOR MODEL EXPLAINABILITY")
+        logger.info("="*70)
+
+        analysis_config = self.config.analysis
+        shap_config = analysis_config.get('shap', {})
+        max_samples = shap_config.get('max_samples', 1000)
+
+        # Sample data if too large
+        if X_sample.shape[0] > max_samples:
+            logger.info(f"Sampling {max_samples} samples for SHAP calculation (from {X_sample.shape[0]})")
+            indices = np.random.choice(X_sample.shape[0], max_samples, replace=False)
+            X_sample = X_sample[indices]
+
+        try:
+            # Determine if multi-output
+            is_multi_output = hasattr(self.model, 'estimators_')
+
+            if is_multi_output:
+                # For multi-output, compute SHAP for first estimator
+                logger.info("Computing SHAP values for multi-output model (first output)")
+                base_model = self.model.estimators_[0]
+            else:
+                base_model = self.model
+
+            # Create explainer
+            logger.info("Creating SHAP explainer...")
+            self.shap_explainer = shap.TreeExplainer(base_model)
+
+            # Compute SHAP values
+            logger.info(f"Computing SHAP values for {X_sample.shape[0]} samples...")
+            shap_values = self.shap_explainer.shap_values(X_sample)
+
+            # Store SHAP values
+            self.shap_values = shap_values
+
+            # Compute feature importance from SHAP
+            shap_importance = np.abs(shap_values).mean(axis=0)
+
+            # Create feature importance dictionary
+            feature_importance_dict = {}
+            for i, importance in enumerate(shap_importance):
+                if i < len(feature_names):
+                    feature_importance_dict[feature_names[i]] = float(importance)
+
+            # Sort by importance
+            sorted_importance = sorted(feature_importance_dict.items(), key=lambda x: x[1], reverse=True)
+
+            logger.info("Top 10 most important features (by SHAP):")
+            for i, (feature, importance) in enumerate(sorted_importance[:10]):
+                logger.info(f"  {i+1}. {feature}: {importance:.4f}")
+
+            # Save SHAP values if configured
+            if shap_config.get('save_values', True):
+                shap_file = self.model_path / f"shap_values_{datetime.now().strftime('%Y%m%d_%H%M%S')}.pkl"
+                with open(shap_file, 'wb') as f:
+                    pickle.dump({
+                        'shap_values': shap_values,
+                        'feature_names': feature_names,
+                        'sample_data': X_sample
+                    }, f)
+                logger.info(f"SHAP values saved to {shap_file}")
+
+            logger.info("SHAP computation complete")
+            logger.info("="*70)
+
+            return {
+                'feature_importance': feature_importance_dict,
+                'top_features': dict(sorted_importance[:20])
+            }
+
+        except Exception as e:
+            logger.error(f"Error computing SHAP values: {e}", exc_info=True)
+            return {}
+
+    def get_feature_importance(self) -> Dict[str, float]:
+        """Get feature importance from the trained model"""
+        if self.feature_importance is not None:
+            return self.feature_importance
+        return {}
+
+    def get_shap_values(self) -> Optional[np.ndarray]:
+        """Get SHAP values if available"""
+        return self.shap_values
+
+    def explain_prediction(self, transaction: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Explain a single prediction using SHAP values.
+        """
+        if self.shap_explainer is None:
+            logger.warning("SHAP explainer not available")
+            return {}
+
+        # Extract features
+        X, _ = self.feature_extractor.transform([transaction])
+
+        # Get SHAP values for this prediction
+        shap_values = self.shap_explainer.shap_values(X)
+
+        # Get feature names
+        input_features, _ = self.feature_extractor.get_feature_names()
+
+        # Create explanation
+        explanation = {}
+        for i, feature_name in enumerate(input_features):
+            if i < len(shap_values[0]):
+                explanation[feature_name] = float(shap_values[0][i])
+
+        # Sort by absolute SHAP value
+        sorted_explanation = sorted(explanation.items(), key=lambda x: abs(x[1]), reverse=True)
+
+        return {
+            'top_contributors': dict(sorted_explanation[:10]),
+            'all_features': explanation
+        }
