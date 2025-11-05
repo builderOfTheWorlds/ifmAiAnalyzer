@@ -1,0 +1,137 @@
+{
+  "generic": {
+    "baseTransactionC": {
+      "transactionKey": null,
+      "transactionType": null,
+      "interbankSettlementDate": null
+    },
+    "baseTransactionA": {
+      "partyKey": null,
+      "branchKey": null,
+      "channel": null,
+      "transactionLocalDateTime": null,
+      "transactionNormalizedDateTime": null,
+      "userId": null,
+      "executingUserId": null,
+      "sessionKey": null,
+      "employeeKey": null
+    },
+    "baseTransactionB": {
+      "accountKey": null
+    },
+    "amount": {
+      "originalAmount": null,
+      "originalCurrencyCd": null,
+      "normalizedOriginalAmount": null,
+      "accountAmount": null,
+      "oppAccountAmount": null
+    },
+    "monetaryTransactionB": {
+      "fundsDirectionCd": null,
+      "instrumentNumber": null,
+      "instrumentTypeCd": null,
+      "instrumentDate": null,
+      "memo": null,
+      "transactionId": null,
+      "oppAccountKey": null,
+      "oppPartyKey": null,
+      "payeeAccountKey": null,
+      "payeePartyKey": null,
+      "isTrxOnUs": null
+    },
+    "accountReference": {
+      "accountName": null,
+      "accountType": null,
+      "status": null,
+      "primaryPartyKey": null,
+      "openDate": null,
+      "openingChannelCd": null,
+      "overdraftLimit": null,
+      "addressData": {
+        "city": null,
+        "state": null,
+        "countryCd": null,
+        "zipPostcode": null
+      },
+      "contactReference": {
+        "email": null,
+        "phone": null
+      }
+    },
+    "partyReference": {
+      "name": null,
+      "lastName": null,
+      "partyType": null,
+      "birthIncorpDate": null,
+      "taxId": null,
+      "isOurEmployee": null,
+      "addressData": {
+        "city": null,
+        "state": null,
+        "countryCd": null,
+        "zipPostcode": null
+      },
+      "contactReference": {
+        "email": null,
+        "phone": null,
+        "mobilePhone": null
+      }
+    },
+    "oppositeAccountReference": {
+      "accountName": null,
+      "accountType": null,
+      "status": null,
+      "primaryPartyKey": null,
+      "addressData": {
+        "city": null,
+        "countryCd": null,
+        "zipPostcode": null
+      },
+      "contactReference": {
+        "email": null
+      }
+    },
+    "onlineSession": {
+      "ipAddress": null,
+      "loginName": null,
+      "startDateTime": null,
+      "secondFactorAuthInd": null
+    },
+    "onlineDeviceIdentifiers": {
+      "onlineDeviceId": null,
+      "idConfidence": null,
+      "firstSeen": null,
+      "lastEvent": null
+    },
+    "authentication": {
+      "authenticationReturnCode": null,
+      "modalityScore": null,
+      "fraudsterMatchScore": null,
+      "fraudsterID": null,
+      "authenticationMatchInd": null
+    },
+    "executingBranchReference": {
+      "name": null,
+      "routingNumber": null,
+      "addressData": {
+        "city": null,
+        "state": null,
+        "countryCd": null,
+        "zipPostcode": null
+      }
+    },
+    "trxMonitoredAccountData": {
+      "accountNumber": null,
+      "routingNumber": null,
+      "routingType": null,
+      "currentBalance": null,
+      "availableBalance": null,
+      "currencyCd": null
+    },
+    "openBankingAndThirdPartyProviderData": {
+      "thirdPartyProviderID": null,
+      "thirdPartyProviderName": null,
+      "openBankingAPIID": null
+    }
+  }
+}

@@ -1,0 +1,31 @@
+<component name="InspectionProjectProfileManager">
+  <profile version="1.0">
+    <option name="myName" value="Project Default" />
+    <inspection_tool class="PyPackageRequirementsInspection" enabled="true" level="WARNING" enabled_by_default="true">
+      <option name="ignoredPackages">
+        <list>
+          <option value="lightgbm" />
+          <option value="tensorflow" />
+          <option value="langchain" />
+          <option value="spacy" />
+          <option value="pymysql" />
+          <option value="pymongo" />
+          <option value="alembic" />
+          <option value="xlrd" />
+          <option value="shap" />
+          <option value="mlflow" />
+          <option value="plotly" />
+          <option value="matplotlib" />
+          <option value="redis" />
+          <option value="celery" />
+          <option value="pytest" />
+          <option value="pytest-asyncio" />
+          <option value="pytest-cov" />
+          <option value="black" />
+          <option value="flake8" />
+          <option value="mypy" />
+        </list>
+      </option>
+    </inspection_tool>
+  </profile>
+</component>

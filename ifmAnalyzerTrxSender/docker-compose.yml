@@ -1,0 +1,74 @@
+services:
+  transaction-generator:
+    build: .
+    container_name: transaction_sender
+    networks:
+      - ifm_shared_network
+    volumes:
+      - ./config:/app/config
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./sampleJson:/app/sampleJson
+    environment:
+      # Enable/Disable the service
+      - ENABLED=${ENABLED:-true}
+
+      # API Configuration
+      - API_ENDPOINT=${API_ENDPOINT:-http://ifm_proxy:5687}
+      - API_KEY=${API_KEY}
+
+      # Rate Limiting
+      - RATE_LIMIT=${RATE_LIMIT:-0}
+      - BATCH_SIZE=${BATCH_SIZE:-10}
+
+      # Retry Configuration
+      - RETRY_ON_FAILURE=${RETRY_ON_FAILURE:-false}
+      - MAX_RETRIES=${MAX_RETRIES:-3}
+
+      # File Paths
+      - EXCEL_FILE=${EXCEL_FILE:-/app/data/transactions.xlsx}
+      - JSON_TEMPLATE=${JSON_TEMPLATE:-/app/config/template.json}
+
+      # Logging
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+    command: >
+      sh -c "
+      if [ \"$${ENABLED}\" != \"true\" ]; then
+        echo 'Transaction generator is disabled. Set ENABLED=true to run.';
+        exit 0;
+      fi;
+      if [ ! -f $${EXCEL_FILE} ] && [ -f $${JSON_TEMPLATE} ]; then
+        echo 'Excel file not found. Generating from JSON template...';
+        python generate_template.py $${JSON_TEMPLATE} -o $${EXCEL_FILE} -n 10;
+        echo 'Template generated. Please edit $${EXCEL_FILE} and restart.';
+        exit 0;
+      elif [ -f $${EXCEL_FILE} ]; then
+        echo 'Excel file found. Sending transactions...';
+        RETRY_FLAG='';
+        if [ \"$${RETRY_ON_FAILURE}\" = \"true\" ]; then
+          RETRY_FLAG='--retry';
+        fi;
+        API_KEY_FLAG='';
+        if [ -n \"$${API_KEY}\" ]; then
+          API_KEY_FLAG=\"--api-key $${API_KEY}\";
+        fi;
+        python send_transactions.py $${EXCEL_FILE} $${API_ENDPOINT} \
+          --rate-limit $${RATE_LIMIT} \
+          --batch-size $${BATCH_SIZE} \
+          $${RETRY_FLAG} \
+          --max-retries $${MAX_RETRIES} \
+          $${API_KEY_FLAG};
+      else
+        echo 'Error: Neither Excel file nor JSON template found.';
+        exit 1;
+      fi
+      "
+    restart: "no"
+
+# ============================================================================
+# Docker Networks
+# ============================================================================
+networks:
+  ifm_shared_network:
+    external: true
+    name: ifm_shared_network

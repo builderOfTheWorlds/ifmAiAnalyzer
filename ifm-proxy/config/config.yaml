@@ -1,0 +1,137 @@
+# IFM Proxy Service Configuration
+# High-performance transaction proxy with data capture capabilities
+
+service:
+  name: "ifm-proxy"
+  version: "1.0.0"
+  description: "Transaction proxy and capture service for IFM Analyzer"
+  
+  # Server configuration
+  host: "0.0.0.0"
+  port: 5687
+  workers: 4
+  
+  # Logging
+  log_level: "INFO"  # DEBUG, INFO, WARNING, ERROR, CRITICAL
+  log_file: "logs/proxy.log"
+  log_rotation: "daily"
+  log_retention_days: 30
+
+# Proxy behavior configuration
+proxy:
+  # Performance tuning
+  max_queue_size: 10000
+  batch_size: 100
+  batch_timeout_seconds: 1.0
+  
+  # HTTP client settings
+  max_connections: 500
+  max_connections_per_host: 100
+  request_timeout: 30
+  
+  # SSL/TLS settings
+  verify_ssl: false  # Set to true in production with valid certificates
+  
+  # Data capture settings
+  capture_enabled: true
+  save_interval_seconds: 60
+  max_captured_transactions: 50000
+
+# Target application configuration
+target:
+  # Where to forward transactions
+  endpoint: "http://ifm-target-app:2345/ifmAnalyzerTestApp/receive/json"
+  
+  # Timeout settings
+  timeout: 30
+  connect_timeout: 5
+  
+  # Retry configuration
+  retry_enabled: true
+  retry_count: 3
+  retry_delay: 1
+
+# Database monitoring configuration
+database:
+  # Enable/disable database monitoring
+  monitor_enabled: true
+  monitor_interval_seconds: 2.0
+  transaction_match_window_seconds: 60
+  
+  # Database connections for monitoring
+  # Multiple databases can be configured
+  connections:
+    - name: "database1"
+      host: "postgres"
+      port: 5432
+      username: "ifm_user"
+      password: "${DB_PASSWORD}"
+      database: "ifm_test_db"
+      type: "postgresql"
+      ssl_enabled: false
+      pool_size: 10
+      max_overflow: 20
+      
+    # Additional databases can be added here
+    # - name: "database2"
+    #   host: "postgres2"
+    #   port: 5432
+    #   ...
+
+# Storage configuration
+storage:
+  # Directory for captured transaction data
+  data_dir: "data/captured"
+  
+  # File format for saved data
+  format: "json"  # json or jsonl
+  
+  # File naming pattern
+  filename_pattern: "transactions_{timestamp}.json"
+  
+  # Maximum file size before rotation (MB)
+  max_file_size_mb: 100
+
+# Health check configuration
+healthcheck:
+  enabled: true
+  interval_seconds: 30
+  timeout_seconds: 5
+  
+  # Dependencies to check
+  check_target: true
+  check_database: true
+
+# Monitoring and metrics
+monitoring:
+  enabled: true
+  
+  # Statistics collection
+  stats_enabled: true
+  stats_window_seconds: 60
+  
+  # Performance metrics
+  track_latency: true
+  track_throughput: true
+  track_errors: true
+
+# Security settings
+security:
+  # API key for accessing proxy endpoints (optional)
+  api_key: "${PROXY_API_KEY}"
+  api_key_header: "X-API-Key"
+  
+  # Rate limiting (requests per minute)
+  rate_limit_enabled: false
+  rate_limit_per_minute: 1000
+
+# Development settings
+development:
+  # Enable debug mode
+  debug: false
+  
+  # Enable hot reload
+  reload: false
+  
+  # Mock mode (don't forward to actual target)
+  mock_mode: false

@@ -1,0 +1,2 @@
+# This directory stores captured transaction data from the proxy service
+# Transaction files are shared via Docker volume

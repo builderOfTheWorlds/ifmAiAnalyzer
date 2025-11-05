@@ -1,0 +1,562 @@
+{
+	"generic": {
+		"accountReference": {
+			"accountName": "A",
+			"accountType": "accountType",
+			"addressData": {
+				"POBox": "POBox",
+				"addressLine1": "addressLine1",
+				"addressLine2": "addressLine2",
+				"addressLine3": "addressLine3",
+				"city": "CITY",
+				"countryCd": "US",
+				"state": "state",
+				"zipPostcode": "90210"
+			},
+			"contactReference": {
+				"email": "test@schwab.com",
+				"mobilePhone": "972504214918",
+				"phone": "972504214916",
+				"phone2": "972504214917",
+				"phone3": "972504214916"
+			},
+			"holdingBranchKey": "ACCT_HLDG_BRANCH_KEY",
+			"isEmployeeOwned": true,
+			"isPositivePay": true,
+			"numberOfRelatedParties": 3,
+			"openDate": "2009-12-01T09:07:01.658+01:00",
+			"openingBranchKey": "ACCT_OPNG_BRANCH_KEY",
+			"openingChannelCd": "WEB",
+			"overdraftLimit": 71344.14,
+			"partyRelationReference": {
+				"partyRelationType": "partyRelationType",
+				"startDate": "2009-12-01T09:07:01.658+01:00"
+			},
+			"primaryPartyKey": "primaryPartyKey",
+			"referenceUpdateDates": {
+				"addressUpdateDate": "2009-12-01T19:59:01.658+01:00",
+				"emailUpdateDate": "2009-12-01T19:59:01.658+01:00",
+				"infoUpdateDate": "2009-12-01T19:59:01.658+01:00",
+				"mobilePhoneUpdateDate": "2009-12-01T19:59:01.658+01:00",
+				"nameUpdateDate": "2009-12-01T19:59:01.658+01:00",
+				"passwordUpdateDate": "2009-12-01T19:59:01.658+01:00",
+				"phone2UpdateDate": "2009-12-01T19:59:01.658+01:00",
+				"phone3UpdateDate": "2009-12-01T19:59:01.658+01:00",
+				"phoneUpdateDate": "2009-12-01T19:59:01.658+01:00",
+				"pinUpdateDate": "2009-12-01T19:59:01.658+01:00"
+			},
+			"reopenDate": "2009-12-01T19:59:01.658+01:00",
+			"status": "active"
+		},
+		"amount": {
+			"accountAmount": 71322,
+			"normalizedOriginalAmount": 7343.0,
+			"oppAccountAmount": 1111.1,
+			"originalAmount": 12541.0,
+			"originalCurrencyCd": "USD",
+			"regionNormalizedOriginalAmount": 7452.2,
+			"payeeAccountAmount": 23423.2,
+			"RFPAmountCurrencyCd": "dollar",
+			"RFPAmountAsEntered": 23423.2,
+			"RFPAmountNormalizedCurrency": 23423.2,
+			"relatedMonetaryTrxCurrencyCd": "dollar",
+			"relatedMonetaryTrxAmountAsEntered": 23423.2,
+			"relatedMonetaryTrxAmountNormalizedCurrency": 23423.2
+		},
+		"authentication": {
+			"authenticationMatchInd": true,
+			"authenticationReturnCode": "authenticationReturnCode",
+			"authenticationReturnCodeDescription": "authenticationReturnCodeDescription",
+			"fraudsterDescription": "fraudsterDescription",
+			"fraudsterFirstName": "frauFirstName",
+			"fraudsterID": 11,
+			"fraudsterLastName": "fraudLastName",
+			"fraudsterMatchScore": 55.55,
+			"isUserEnrolledToModality": false,
+			"method1": "method1",
+			"method1Detail1": "method11",
+			"modalityCustomerConsentCd": "modalityCust",
+			"modalityCustomerConsentDescription": "modalityCustomerConsentDescription",
+			"modalityFMR": 771.56,
+			"modalityScore": 1.0,
+			"modalityTypeCd": "modalityTypeCd",
+			"remainingAuthenticationAttempts": 5
+		},
+		"baseTransactionA": {
+			"actimizeInputFileName": "actimizeInputFileName",
+			"actionInitiatorCd": "actionInitiatorCd",
+			"branchKey": "branchKey",
+			"partyKey": "PartyKey_219045",
+			"cardKey": "cardkey",
+			"channel": "WEB",
+			"dataSetId": "dataSetId",
+			"employeeKey": "employeeKey",
+			"executingTerminalId": "executingTerminalId",
+			"executingUserId": "Teller",
+			"isOpenBankingGatewayTransaction": true,
+			"productBrand": "productBrand",
+			"resendDueToFailureInd": false,
+			"sessionKey": "sessionKey",
+			"sourceCd": "sourceCd",
+			"transactionLocalDateTime": "2024-07-19T17:15:32.885+02:00",
+			"transactionNormalizedDateTime": "2024-07-19T11:15:32.885+02:00",
+			"transactionSendingSystemCd": "transaction",
+			"transferApprovingUserId": "Eliad",
+			"userId": "userid",
+			"transactionSECCode": "transactionSECCode",
+			"messageCreationDateTime": "2009-12-01T21:59:01.658+01:00"
+		},
+		"baseTransactionB": {
+			"accountKey": "accountKey",
+			"overrideTypeCd": "overrideTypeCd",
+			"secondaryTransactionType": "secondaryTransactionType",
+			"thirdPartyProviderCustomerName": "thirdPartyProviderCustomerName"
+		},
+		"baseTransactionC": {
+			"transactionKey": "XSE_20240924_004",
+			"transactionOriginationSystemCd": "transactioSystemCd",
+			"transactionType": "WIRE",
+			"interbankSettlementDate": "2009-12-01T21:59:01.658+01:00"
+		},
+		"bulkPaymentMetadata": {
+			"creditEntryCount": 15,
+			"debitEntryCount": 16,
+			"entriesCategoryCd": "CR",
+			"entryAndAddendaCount": 5,
+			"totalCreditEntryAmount": 500.5,
+			"totalDebitEntryAmount": 400.1
+		},
+		"calculatedOnlineDeviceIdentifiers": {
+			"firstSeen": "2009-12-01T21:59:01.658+01:00",
+			"idConfidence": 11.1,
+			"lastEvent": "2009-12-01T21:59:01.658+01:00",
+			"onlineDeviceId": "onlineDeviceId"
+		},
+		"cardDevice": {
+			"acquiringInstitutionId": "acquiriutionId",
+			"addressData": {
+				"POBox": "POBox0",
+				"addressLine1": "addressLine10",
+				"addressLine2": "addressLine101",
+				"addressLine3": "addressLine102",
+				"city": "city2",
+				"countryCd": "US",
+				"state": "state2",
+				"zipPostcode": "90212"
+			},
+			"branch": "branch",
+			"cardAcceptorId": "cardAcceptorId",
+			"isTerminalCardCaptureCapable": true,
+			"merchantCategoryCd": "merCd",
+			"nameLocation": "nameLocation",
+			"networkId": "networkId",
+			"onUsInd": false,
+			"ownerName": "ownerName",
+			"panEntryCapability": "panEn",
+			"panEntryModeCd": "panEntryModeCd",
+			"pinEntryCapability": "pinEntr",
+			"posTerminalAttendanceIndicatorCd": "posTerm",
+			"terminalCapabilities": "terminalCapabilities",
+			"terminalId": "terminalId",
+			"terminalTypeCd": "ab",
+			"transactionCategoryCd": "A"
+		},
+		"cardReference": {
+			"activationDate": "2009-12-01T21:59:01.658+01:00",
+			"atmLimit": 71,
+			"authenticationCapability": "authen",
+			"bin": "123456a",
+			"changeDate": "2009-12-01T21:59:01.658+01:00",
+			"expirationDate": "2009-12-01T21:59:01.658+01:00",
+			"iccInd": false,
+			"isContactChipCard": false,
+			"isContactlessChipCard": false,
+			"isContactlessMagEmulationCard": false,
+			"isEMVCDACard": false,
+			"isEMVCard": false,
+			"isMagStripeCard": false,
+			"issuedDate": "2009-12-01T21:59:01.658+01:00",
+			"panCountryCd": "US",
+			"panForDisplay": "panForDisplay",
+			"posLimit": 789.2,
+			"status": "active",
+			"type": "type"
+		},
+		"cardTransaction": {
+			"applicationInterchangeProfile": "appchangeProfile",
+			"applicationTransactionCounter": 23,
+			"applicationVersionNumber": 4,
+			"authenticationMethodUsed": "PIN",
+			"authorizationDecisionCd": "PASSED",
+			"authorizationResponseCd": "authionResponseCd",
+			"cardholderVerificationMethodList": "cardholderVerificationMethodList",
+			"cvmCd": 70,
+			"cvmConditionCd": 8,
+			"cvmResultsCd": 9,
+			"cvrTVRBitErrorInfo": "cvrTVRBitErrorInfo",
+			"feeAmountInOriginalCurrency": 70.12,
+			"feeAmountInRegionNormalizedCurrency": 71.1,
+			"feeAmtInNomalizedCurrency": 8.2,
+			"isNonCardContactlessTransaction": false,
+			"isSingleUsePANTransaction": false,
+			"memberId": "memberId",
+			"messagePurpose": "messagePurpose",
+			"messageType": "3",
+			"pinUpdateDate": "2009-12-01T21:59:01.658+01:00",
+			"processingIndicatorCd": "er",
+			"processingInformationCd": "a",
+			"recurringPaymentIndicator": 0,
+			"terminalVerificationResults": "terminaonResults",
+			"track1Name": "track1Name",
+			"track2EquivalentData": "track2EquivalentData",
+			"track_1_2_Indicator": "12345678",
+			"transactionSequenceCounter": 1524,
+			"validatedEMVTransactionCd": 3,
+			"verificationCd": "verCd",
+			"verificationCdPresence": "veresence",
+			"verificationTypeCd": "veypeCd"
+		},
+		"customData": {
+			"cb1": true,
+			"cb10": true
+
+		},
+
+
+		"executingBranchReference": {
+			"addressData": {
+				"POBox": "POBox",
+				"addressLine1": "addrene1",
+				"addressLine2": "addres",
+				"addressLine3": "addressLi",
+				"city": "city",
+				"countryCd": "US",
+				"state": "stateeee",
+				"zipPostcode": "501325"
+			},
+			"name": "bame",
+			"routingNumber": "12345",
+			"routingType": "routingType"
+		},
+
+		"monetaryTransactionA": {
+			"batchId": "batchId",
+			"isOriginated": true,
+			"logicalFileSequenceId": "logicalFileSequenceId",
+			"logicalInputFileCreationDateTime": "2009-12-01T09:07:01.658+01:00",
+			"logicalInputFileCreationNormalizedDateTime": "2009-12-01T09:07:01.658+01:00"
+		},
+		"monetaryTransactionB": {
+			"addendaRecordCount": 4,
+			"fundsDirectionCd": "O",
+			"instrumentDate": "2009-12-01T09:07:01.658+01:00",
+			"instrumentNumber": "instrumentNumber",
+			"instrumentTypeCd": "instrumentTypeCd",
+			"isRedeposit": true,
+			"isTruncated": false,
+			"isTrxOnUs": false,
+			"memo": "memo",
+			"oppAccountKey": "oppAccountKey",
+			"oppPartyKey": "oppPartyKey",
+			"parentTransactionKey": "parentTransactionKey",
+			"payeeAccountKey": "payeeAccountKey",
+			"payeeAliasKey": "payeeAliasKey",
+			"payeeDataAccountNumber": "payeeDataAccountNumber",
+			"payeePartyKey": "payeePartyKey",
+			"transactionId": "transactionId"
+		},
+		"onlineDeviceIdentifiers": {
+			"firstSeen": "2009-12-01T09:07:01.658+01:00",
+			"idConfidence": 11.5,
+			"lastEvent": "2009-12-01T09:07:01.658+01:00",
+			"lookupCount": 22,
+			"onlineDeviceId": "onlineDeviceId",
+			"reportCount": 33
+		},
+		"onlineSession": {
+			"headerUserAgent": "Mozilla/4.0 (compatible; MSIE 7.0; Windows NT 6.0; FunWebProducts; SLCC1; .NET CLR 2.0.50727; Media Center PC 5.0; .NET CLR 3.0.04506; .NET CLR 1.1.4322)",
+			"httpHeader": {
+				"httpHeaderFields": "Accept: text/x-dvi; q=.8; mxb=100000; mxt=5.0, text/x-c Accept-Encoding: x-compress; x-zip Accept-Datetime: Thu, 31 May 2007 20:35:00 GMT Authorization: Basic QWxhZGRpbjpvcGVuIHNlc2FtZQ== User-Agent: Mozilla/5.0 (X11; Linux x86_64; rv:12.0) Gecko/20100101 Firefox/12.0 Referer: http://www.w3.org/hypertext/DataSources/Overview.html Proxy-Authorization: Basic QWxhZGRpbjpvcGVuIHNlc2FtZQ== Upgrade: HTTP/2.0, SHTTP/1.3, IRC/6.9, RTA/x11 Accept-Encoding: gzip, deflate DNT: 1 Cookie: __utma=1.17438934.1354708745.1354708745.1354708745.1; __utmz=1.1354708745.1.1.utmcsr=google|utmccn=(organic)|utmcmd=organic|utmctr=http%20header%20examples Via: 1.0 fred, 1.1 example.com (Apache/1.1) X-Forwarded-For: client1, proxy1, proxy2 x-att-deviceid: MakeModel/Firmware"
+			},
+			"ipAddress": "40.0.0.0",
+			"loginName": "loginName",
+			"secondFactorAuthInd": true,
+			"startDateTime": "2009-12-01T21:59:01.658+01:00"
+		},
+		"openBankingAndThirdPartyProviderData": {
+			"invokingSystemID": "invokingSystemID",
+			"invokingSystemName": "invokingSystemName",
+			"openBankingAPIID": "openBankingAPIID",
+			"openBankingAPIInvocationPurpose": "openBankurpose",
+			"openBankingAPIVersion": "openBankinIVersion",
+			"thirdPartyProviderAppID": "thirdPartyProviderAppID",
+			"thirdPartyProviderAppVersion": "thirdPartderAppVersion",
+			"thirdPartyProviderEntitlementToken": "thirdPartyProviderEntitlementToken",
+			"thirdPartyProviderID": "thirdPartyProviderID",
+			"thirdPartyProviderName": "thirdPartyProviderName",
+			"thirdPartyProviderFIRoutingNumber": "12345",
+			"thirdPartyProviderFIRoutingType": "thirdPartyProviderFIRoutingType"
+		},
+
+		"oppositeAccountReference": {
+			"accountName": "oppaccName",
+			"accountType": "oppaccountType",
+			"addressData": {
+				"POBox": "POBox",
+				"addressLine1": "addressLine1",
+				"addressLine2": "addressLine2",
+				"addressLine3": "addressLine3",
+				"city": "city",
+				"countryCd": "US",
+				"state": "state",
+				"zipPostcode": "zipPostcode"
+			},
+			"contactReference": {
+				"email": "oppemail",
+				"mobilePhone": "mobilePhone",
+				"phone": "phone",
+				"phone2": "phone2",
+				"phone3": "phone3"
+			},
+			"holdingBranchKey": "oppholdingBranchKey",
+			"isEmployeeOwned": true,
+			"isPositivePay": true,
+			"numberOfRelatedParties": 5,
+			"openDate": "2009-12-01T21:59:01.658+01:00",
+			"openingBranchKey": "openingBranchKey",
+			"openingChannelCd": "WEB",
+			"overdraftLimit": 88.88,
+			"partyRelationReference": {
+				"partyRelationType": "partyRelationType",
+				"startDate": "2009-12-01T21:59:01.658+01:00"
+			},
+			"primaryPartyKey": "primaryPartyKey",
+			"referenceUpdateDates": {
+				"addressUpdateDate": "2009-12-01T21:59:01.658+01:00",
+				"emailUpdateDate": "2009-12-01T21:59:01.658+01:00",
+				"infoUpdateDate": "2009-12-01T21:59:01.658+01:00",
+				"mobilePhoneUpdateDate": "2009-12-01T21:59:01.658+01:00",
+				"nameUpdateDate": "2009-12-01T21:59:01.658+01:00",
+				"passwordUpdateDate": "2009-12-01T21:59:01.658+01:00",
+				"phone2UpdateDate": "2009-12-01T21:59:01.658+01:00",
+				"phone3UpdateDate": "2009-12-01T21:59:01.658+01:00",
+				"phoneUpdateDate": "2009-12-01T21:59:01.658+01:00",
+				"pinUpdateDate": "2009-12-01T21:59:01.658+01:00"
+			},
+			"reopenDate": "2009-12-01T21:59:01.658+01:00",
+			"status": "inactive"
+		},
+		"p2pPayee": {
+			"alias": "false",
+			"aliasStatus": false,
+			"aliasType": "3"
+		},
+		"p2pProcessorEnrichment": {
+			"batchFileId": "batchFileId",
+			"partyId": "partyId",
+			"payeeAccountId": "payeeAccountId",
+			"responseCd": "responseCd",
+			"responseReasonCd": "responseReasonCd",
+			"trxId": "trxId"
+		},
+		"partyReference": {
+			"accountOwnershipReference": {
+				"bankingInd": false,
+				"creditCardInd": false,
+				"insuranceInd": false,
+				"investmentsInd": false,
+				"loanInd": false,
+				"longSavingsInd": false,
+				"mortgageInd": false,
+				"savingsInd": false
+			},
+			"addressData": {
+				"POBox": "POBox",
+				"addressLine1": "addressLine1",
+				"addressLine2": "addressLine2",
+				"addressLine3": "addressLine3",
+				"city": "city",
+				"countryCd": "FR",
+				"state": "statte",
+				"zipPostcode": "zipPostcode"
+			},
+			"birthIncorpDate": "2009-12-01T22:09:01.658+01:00",
+			"contactReference": {
+				"email": "email1",
+				"mobilePhone": "mobilePhone",
+				"phone": "phone",
+				"phone2": "phone2",
+				"phone3": "phone3"
+			},
+			"effectiveDate": "2009-12-01T22:09:01.658+01:00",
+			"isOurEmployee": true,
+			"lastName": "lastName",
+			"name": "name1",
+			"onlineServiceJoinDate": "2009-12-01T22:09:01.658+01:00",
+			"partyType": "INDIVIDUAL",
+			"referenceUpdateDates": {
+				"addressUpdateDate": "2009-12-01T22:07:01.658+01:00",
+				"emailUpdateDate": "2009-12-01T22:09:01.658+01:00",
+				"infoUpdateDate": "2009-12-01T22:04:01.658+01:00",
+				"mobilePhoneUpdateDate": "2009-12-01T22:05:01.658+01:00",
+				"nameUpdateDate": "2009-12-01T22:06:01.658+01:00",
+				"passwordUpdateDate": "2009-12-01T21:59:01.658+01:00",
+				"phone2UpdateDate": "2009-12-01T22:15:01.658+01:00",
+				"phone3UpdateDate": "2009-12-01T22:11:01.658+01:00",
+				"phoneUpdateDate": "2009-12-01T22:29:01.658+01:00",
+				"pinUpdateDate": "2009-12-01T22:09:01.658+01:00"
+			},
+			"taxId": "taxId"
+		},
+		"payeeAccountReference": {
+			"accountName": "nameaccount",
+			"accountType": "type",
+			"addressData": {
+				"POBox": "POBox",
+				"addressLine1": "addressLine1",
+				"addressLine2": "addressLine2",
+				"addressLine3": "addressLine3",
+				"city": "city",
+				"countryCd": "FR",
+				"state": "statte",
+				"zipPostcode": "zipPostcode"
+			},
+			"contactReference": {
+				"email": "email1",
+				"mobilePhone": "mobilePhone",
+				"phone": "phone",
+				"phone2": "phone2",
+				"phone3": "phone23"
+			},
+			"holdingBranchKey": "holdingBranchKey",
+			"isEmployeeOwned": false,
+			"isPositivePay": false,
+			"numberOfRelatedParties": 3,
+			"openDate": "2009-12-01T21:09:01.658+01:00",
+			"openingBranchKey": "openingBranchKey",
+			"openingChannelCd": "WEB",
+			"overdraftLimit": 1000,
+			"partyRelationReference": {
+				"partyRelationType": "partyRelationType7",
+				"startDate": "2009-12-01T00:09:01.658+01:00"
+			},
+			"primaryPartyKey": "primaryKey",
+			"referenceUpdateDates": {
+				"addressUpdateDate": "2009-12-01T01:09:01.658+01:00",
+				"emailUpdateDate": "2009-12-01T02:09:01.658+01:00",
+				"infoUpdateDate": "2009-12-01T03:09:01.658+01:00",
+				"mobilePhoneUpdateDate": "2009-12-01T04:09:01.658+01:00",
+				"nameUpdateDate": "2009-12-01T05:09:01.658+01:00",
+				"passwordUpdateDate": "2009-12-01T06:09:01.658+01:00",
+				"phone2UpdateDate": "2009-12-01T07:09:01.658+01:00",
+				"phone3UpdateDate": "2009-12-01T08:09:01.658+01:00",
+				"phoneUpdateDate": "2009-12-01T09:09:01.658+01:00",
+				"pinUpdateDate": "2009-12-01T10:09:01.658+01:00"
+			},
+			"reopenDate": "2009-12-01T12:09:01.658+01:00",
+			"status": "status1"
+		},
+		"phoneSession": {
+			"authenticationChannel": "authennChannel",
+			"authenticationMethod": "authent25",
+			"callSegmentID": 7,
+			"callSegmentSiteID": 91,
+			"callSegmentStartTime": "2008-12-05T12:09:01.658+01:00",
+			"deviceSourceNumber": "deviceSourceNumber",
+			"duration": 14,
+			"isInitiatedByCustomer": false,
+			"sessionDateTime": "2007-12-05T12:09:01.658+01:00"
+		},
+		"posTransaction": {
+			"avsResponseCd": "avnseCd",
+			"cardPresenceInd": false,
+			"cardholderPresenceIndicatorCd": "cardhocatorCd",
+			"cashbackAmountAsEntered": 7458,
+			"cashbackAmountInNormalizedCurrency": 74581.2,
+			"cashbackInd": false,
+			"contactlessInd": true,
+			"electronicCommerceFlag": "string",
+			"secure3DResponseCd": "secure3DResponseCd"
+		},
+		"rejectData": {
+			"dataCompletenessLevel": 0,
+			"rejectedDate": "2007-12-05T12:09:01.658+01:00",
+			"rejectedTransactionInd": true,
+			"rejectedTypeCd": "rejectedTypeCd",
+			"rejectReasonNarrative": "rejectReasonNarrative"
+		},
+		"servicesTransaction": {
+			"entityTypeCd": 3,
+			"isRelationTypePrimary": true,
+			"reasonCd": "reasonCd",
+			"relationTypeCd": "99",
+			"transactionTypeCd": "Over limit"
+		},
+		"transferTransaction": {
+			"createdFromTemplateInd": false,
+			"emailNotificationInd": false,
+			"executionDate": "2007-12-05T12:09:01.658+01:00",
+			"isAddEditPayee": false,
+			"isEbill": false,
+			"isLastTransactionInBatch": false,
+			"isStandingOrder": false,
+			"numberOfApproversRequired": 11,
+			"payeeCreateUpdateDate": "2007-12-05T12:09:01.658+01:00",
+			"paymentSpeedCd": 4,
+			"originatorIdentifierForPayee": "originatorIdentifierForPayee",
+			"originatorIdentifierForPayor": "originatorIdentifierForPayor",
+			"isAddEditPayor": true,
+			"clearingSystemReference": "clearingSystemReference"
+		},
+
+		"trxMobileDeviceData": {
+			"androidId": "androidId",
+			"appVersion": "appVersion",
+			"appleAdvertisingId": "appleAdvertisingId",
+			"appleIdentifierForVendor": "appleIdentifierForVendor",
+			"cellId": "cellId",
+			"cellTowerCoordinates": "cellTowerCoordinates",
+			"connectionTypeCode": "connectionTypeCode",
+			"deviceBrand": "deviceBrand",
+			"deviceModel": "deviceModel",
+			"deviceName": "deviceName",
+			"gpsCoordinates": "gpsCoordinates",
+			"imei": "imei",
+			"imsi": "imsi",
+			"installedAppList": "installedAppList",
+			"isRootedJailbroken": true,
+			"ituMobileCountryCode": 310,
+			"ituMobileNetworkCode": 311,
+			"malwareList": "malwareList",
+			"malwareReasonCode": "malwareReasonCode",
+			"mobileDeviceData": "mobileDeviceData",
+			"networkName": "networkName",
+			"os": "os",
+			"osVersion": "osVersion",
+			"phoneNumber": "phoneNumber",
+			"rootedJailbrokenReasonCode": "rootedJailbrokenReasonCode",
+			"screenResolution": "screenResolution",
+			"simISOCountryCode": "tr",
+			"timeZone": "timeZone"
+		},
+		"trxMonitoredAccountData": {
+			"accountName": "namea",
+			"accountNumber": "12345",
+			"accountType": "tyepaccount",
+			"availableBalance": 658,
+			"branchCountryCd": "AL",
+			"currencyCd": "USD",
+			"currentBalance": 658,
+			"fiName": "fiName",
+			"ledgerBalance": 698,
+			"overdraftBalance": 478,
+			"routingNumber": "266086554",
+			"routingType": "ABA",
+			"uncollectedBalance": 1114
+		}
+
+
+
+
+	}
+}

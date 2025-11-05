@@ -1,0 +1,2 @@
+# This directory stores trained ML models
+# Models are shared with the NLQ service via Docker volume

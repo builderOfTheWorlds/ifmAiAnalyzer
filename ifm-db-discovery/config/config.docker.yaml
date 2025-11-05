@@ -1,0 +1,25 @@
+# Docker-specific configuration overrides
+# These settings override config.yaml when running in Docker
+
+service:
+  host: "0.0.0.0"
+  debug: false
+
+discovery:
+  cache:
+    path: "/app/cache"
+  
+  auto_discover:
+    on_startup: true
+
+databases:
+  primary:
+    host: "${DB_HOST}"
+    port: "${DB_PORT}"
+    database: "${DB_NAME}"
+    user: "${DB_USER}"
+    password: "${DB_PASSWORD}"
+
+logging:
+  file: "/app/logs/db-discovery.log"
+  level: "${LOG_LEVEL:INFO}"

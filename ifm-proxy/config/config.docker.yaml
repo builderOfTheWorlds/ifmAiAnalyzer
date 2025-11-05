@@ -1,0 +1,80 @@
+# Docker-specific configuration for IFM Proxy Service
+# This file is used when running in Docker containers
+
+service:
+  name: "ifm-proxy"
+  version: "1.0.0"
+  host: "0.0.0.0"
+  port: 5687
+  workers: 4
+  log_level: "INFO"
+  log_file: "/app/logs/proxy.log"
+
+proxy:
+  max_queue_size: 10000
+  batch_size: 100
+  batch_timeout_seconds: 1.0
+  max_connections: 500
+  max_connections_per_host: 100
+  request_timeout: 30
+  verify_ssl: false
+  capture_enabled: true
+  save_interval_seconds: 60
+  max_captured_transactions: 50000
+
+target:
+  # Docker service name
+  endpoint: "http://target-app:2345/ifmAnalyzerTestApp/receive/json"
+  timeout: 30
+  connect_timeout: 5
+  retry_enabled: true
+  retry_count: 3
+  retry_delay: 1
+
+database:
+  monitor_enabled: true
+  monitor_interval_seconds: 2.0
+  transaction_match_window_seconds: 60
+  connections:
+    - name: "database1"
+      host: "postgres"  # Docker service name
+      port: 5432
+      username: "ifm_user"
+      password: "${DB_PASSWORD}"
+      database: "ifm_test_db"
+      type: "postgresql"
+      ssl_enabled: false
+      pool_size: 10
+      max_overflow: 20
+
+storage:
+  data_dir: "/app/data/captured"  # Docker volume mount
+  format: "json"
+  filename_pattern: "transactions_{timestamp}.json"
+  max_file_size_mb: 100
+
+healthcheck:
+  enabled: true
+  interval_seconds: 30
+  timeout_seconds: 5
+  check_target: true
+  check_database: true
+
+monitoring:
+  enabled: true
+  stats_enabled: true
+  stats_window_seconds: 60
+  track_latency: true
+  track_throughput: true
+  track_errors: true
+
+security:
+  api_key: "${PROXY_API_KEY}"
+  api_key_header: "X-API-Key"
+  rate_limit_enabled: false
+  rate_limit_per_minute: 1000
+
+development:
+  debug: false
+  reload: false
+  mock_mode: false

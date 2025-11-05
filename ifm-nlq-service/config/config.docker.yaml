@@ -1,0 +1,76 @@
+# IFM NLQ Service Configuration (Docker)
+# Docker-specific overrides for containerized deployment
+
+service:
+  name: "ifm-nlq-service"
+  version: "1.0.0"
+  host: "0.0.0.0"
+  port: 5689
+  debug: false
+  workers: 2
+
+# NLQ Engine Settings
+nlq:
+  models_path: "/app/models"
+  default_model: "latest"
+  classification_mode: "hybrid"
+  response_mode: "ollama"
+  
+  ollama:
+    enabled: true
+    host: "${OLLAMA_HOST:-http://host.docker.internal:11434}"
+    model: "${OLLAMA_MODEL:-llama3.2:3b}"
+    timeout: 30
+    temperature: 0.7
+    max_tokens: 500
+  
+  embedding:
+    model: "sentence-transformers/all-MiniLM-L6-v2"
+    similarity_threshold: 0.7
+  
+  prediction:
+    confidence_threshold: 0.5
+    enable_explanations: true
+    max_predictions: 100
+
+# External Services (Docker networking)
+services:
+  ml_trainer:
+    url: "${ML_TRAINER_URL:-http://ifm-ml-trainer:5688}"
+    timeout: 30
+  
+  db_discovery:
+    url: "${DB_DISCOVERY_URL:-http://ifm-db-discovery:5690}"
+    timeout: 10
+
+# Logging Configuration
+logging:
+  level: "${LOG_LEVEL:-INFO}"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: "/app/logs/nlq-service.log"
+  max_bytes: 10485760
+  backup_count: 5
+  
+  modules:
+    uvicorn: "INFO"
+    fastapi: "INFO"
+    src.nlq: "${NLQ_LOG_LEVEL:-DEBUG}"
+    src.api: "INFO"
+
+# Health Check
+health:
+  enabled: true
+  interval_seconds: 60
+
+# CORS Settings
+cors:
+  enabled: true
+  allow_origins:
+    - "*"  # Allow all in Docker for development
+  allow_methods:
+    - "GET"
+    - "POST"
+    - "OPTIONS"
+  allow_headers:
+    - "Content-Type"
+    - "Authorization"

@@ -1,0 +1,76 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: ifm-postgres
+    environment:
+      POSTGRES_DB: ifm_test_db
+      POSTGRES_USER: ifm_user
+      POSTGRES_PASSWORD: ifm_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ifm_user -d ifm_test_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ifm_shared_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: ifm-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - ifm_shared_network
+
+  app:
+    build: .
+    container_name: ifm-app
+    ports:
+      - "2345:2345"
+    volumes:
+      - ./logs:/app/logs
+      - ./config:/app/config
+    environment:
+      - FLASK_ENV=development
+      - LOG_LEVEL=DEBUG
+    depends_on:
+      - postgres
+      - redis
+    command: python -u app/api.py
+    networks:
+      - ifm_shared_network
+
+  celery_worker:
+    build: .
+    container_name: ifm-celery-worker
+    volumes:
+      - ./logs:/app/logs
+      - ./config:/app/config
+      - ./app:/app/app
+    environment:
+      - LOG_LEVEL=DEBUG
+      - PYTHONUNBUFFERED=1
+    depends_on:
+      - postgres
+      - redis
+    command: celery -A app.tasks worker --loglevel=debug
+    networks:
+      - ifm_shared_network
+
+volumes:
+  postgres_data:
+
+networks:
+  ifm_shared_network:
+    external: true

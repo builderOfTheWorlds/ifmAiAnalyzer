@@ -1,0 +1,137 @@
+{
+	"generic": {
+		"baseTransactionC": {
+			"transactionKey": "XSE_20240924_004",
+			"transactionType": "WIRE",
+			"interbankSettlementDate": "2009-12-01T21:59:01.658+01:00"
+		},
+		"baseTransactionA": {
+			"partyKey": "PartyKey_219045",
+			"branchKey": "branchKey",
+			"channel": "WEB",
+			"transactionLocalDateTime": "2024-07-19T17:15:32.885+02:00",
+			"transactionNormalizedDateTime": "2024-07-19T11:15:32.885+02:00",
+			"userId": "userid",
+			"executingUserId": "Teller",
+			"sessionKey": "sessionKey",
+			"employeeKey": "employeeKey"
+		},
+		"baseTransactionB": {
+			"accountKey": "accountKey"
+		},
+		"amount": {
+			"originalAmount": 12541.0,
+			"originalCurrencyCd": "USD",
+			"normalizedOriginalAmount": 7343.0,
+			"accountAmount": 71322,
+			"oppAccountAmount": 1111.1
+		},
+		"monetaryTransactionB": {
+			"fundsDirectionCd": "O",
+			"instrumentNumber": "instrumentNumber",
+			"instrumentTypeCd": "instrumentTypeCd",
+			"instrumentDate": "2009-12-01T09:07:01.658+01:00",
+			"memo": "memo",
+			"transactionId": "transactionId",
+			"oppAccountKey": "oppAccountKey",
+			"oppPartyKey": "oppPartyKey",
+			"payeeAccountKey": "payeeAccountKey",
+			"payeePartyKey": "payeePartyKey",
+			"isTrxOnUs": false
+		},
+		"accountReference": {
+			"accountName": "A",
+			"accountType": "accountType",
+			"status": "active",
+			"primaryPartyKey": "primaryPartyKey",
+			"openDate": "2009-12-01T09:07:01.658+01:00",
+			"openingChannelCd": "WEB",
+			"overdraftLimit": 71344.14,
+			"addressData": {
+				"city": "CITY",
+				"state": "state",
+				"countryCd": "US",
+				"zipPostcode": "90210"
+			},
+			"contactReference": {
+				"email": "test@schwab.com",
+				"phone": "972504214916"
+			}
+		},
+		"partyReference": {
+			"name": "name1",
+			"lastName": "lastName",
+			"partyType": "INDIVIDUAL",
+			"birthIncorpDate": "2009-12-01T22:09:01.658+01:00",
+			"taxId": "taxId",
+			"isOurEmployee": true,
+			"addressData": {
+				"city": "city",
+				"state": "statte",
+				"countryCd": "FR",
+				"zipPostcode": "zipPostcode"
+			},
+			"contactReference": {
+				"email": "email1",
+				"phone": "phone",
+				"mobilePhone": "mobilePhone"
+			}
+		},
+		"oppositeAccountReference": {
+			"accountName": "oppaccName",
+			"accountType": "oppaccountType",
+			"status": "inactive",
+			"primaryPartyKey": "primaryPartyKey",
+			"addressData": {
+				"city": "city",
+				"countryCd": "US",
+				"zipPostcode": "zipPostcode"
+			},
+			"contactReference": {
+				"email": "oppemail"
+			}
+		},
+		"onlineSession": {
+			"ipAddress": "40.0.0.0",
+			"loginName": "loginName",
+			"startDateTime": "2009-12-01T21:59:01.658+01:00",
+			"secondFactorAuthInd": true
+		},
+		"onlineDeviceIdentifiers": {
+			"onlineDeviceId": "onlineDeviceId",
+			"idConfidence": 11.5,
+			"firstSeen": "2009-12-01T09:07:01.658+01:00",
+			"lastEvent": "2009-12-01T09:07:01.658+01:00"
+		},
+		"authentication": {
+			"authenticationReturnCode": "authenticationReturnCode",
+			"modalityScore": 1.0,
+			"fraudsterMatchScore": 55.55,
+			"fraudsterID": 11,
+			"authenticationMatchInd": true
+		},
+		"executingBranchReference": {
+			"name": "bame",
+			"routingNumber": "12345",
+			"addressData": {
+				"city": "city",
+				"state": "stateeee",
+				"countryCd": "US",
+				"zipPostcode": "501325"
+			}
+		},
+		"trxMonitoredAccountData": {
+			"accountNumber": "12345",
+			"routingNumber": "266086554",
+			"routingType": "ABA",
+			"currentBalance": 658,
+			"availableBalance": 658,
+			"currencyCd": "USD"
+		},
+		"openBankingAndThirdPartyProviderData": {
+			"thirdPartyProviderID": "thirdPartyProviderID",
+			"thirdPartyProviderName": "thirdPartyProviderName",
+			"openBankingAPIID": "openBankingAPIID"
+		}
+	}
+}

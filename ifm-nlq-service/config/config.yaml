@@ -1,0 +1,88 @@
+# IFM NLQ Service Configuration
+# Natural Language Query service for transaction predictions
+
+service:
+  name: "ifm-nlq-service"
+  version: "1.0.0"
+  host: "0.0.0.0"
+  port: 5689
+  debug: false
+  workers: 2
+
+# NLQ Engine Settings
+nlq:
+  # Model configuration
+  models_path: "./models"
+  default_model: "latest"
+  
+  # Query classification mode: 'regex', 'semantic', 'hybrid'
+  classification_mode: "hybrid"
+  
+  # Response generation mode: 'basic', 'ollama'
+  response_mode: "ollama"
+  
+  # Ollama LLM settings (for semantic understanding and responses)
+  ollama:
+    enabled: true
+    host: "http://localhost:11434"
+    model: "llama3.2:3b"
+    timeout: 30
+    temperature: 0.7
+    max_tokens: 500
+  
+  # Embedding model for semantic classification
+  embedding:
+    model: "sentence-transformers/all-MiniLM-L6-v2"
+    similarity_threshold: 0.7
+  
+  # Prediction settings
+  prediction:
+    confidence_threshold: 0.5
+    enable_explanations: true
+    max_predictions: 100
+
+# External Services
+services:
+  # ML Trainer service (for model access)
+  ml_trainer:
+    url: "http://localhost:5688"
+    timeout: 30
+  
+  # DB Discovery service (for schema info)
+  db_discovery:
+    url: "http://ifm-db-discovery:5690"
+    timeout: 10
+
+# Logging Configuration
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: "./logs/nlq-service.log"
+  max_bytes: 10485760  # 10MB
+  backup_count: 5
+  
+  # Log levels for specific modules
+  modules:
+    uvicorn: "INFO"
+    fastapi: "INFO"
+    src.nlq: "DEBUG"
+    src.api: "INFO"
+
+# Health Check
+health:
+  enabled: true
+  interval_seconds: 60
+  
+# CORS Settings (for web interfaces)
+cors:
+  enabled: true
+  allow_origins:
+    - "http://localhost:3000"
+    - "http://localhost:8080"
+  allow_methods:
+    - "GET"
+    - "POST"
+    - "OPTIONS"
+  allow_headers:
+    - "Content-Type"
+    - "Authorization"

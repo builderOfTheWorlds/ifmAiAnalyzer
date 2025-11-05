@@ -1,0 +1,28 @@
+# IFM NLQ Service - Python Dependencies
+
+# Web Framework
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+pydantic==2.5.0
+
+# HTTP Client
+requests==2.31.0
+aiohttp==3.9.1
+
+# Configuration
+pyyaml==6.0.1
+
+# ML & Prediction (minimal - we mostly call ML Trainer service)
+numpy==1.24.3
+scikit-learn==1.3.2
+
+# NLP & LLM Integration
+sentence-transformers==2.2.2
+torch==2.1.1
+transformers==4.35.2
+
+# Optional: SHAP for explanations
+shap==0.43.0
+
+# Utilities
+python-dateutil==2.8.2

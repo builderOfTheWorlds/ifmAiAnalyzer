@@ -1,0 +1,87 @@
+# IFM ML Trainer - Docker Configuration
+# This configuration is used when running in Docker containers
+
+server:
+  host: "0.0.0.0"
+  port: 5688
+  workers: 4
+  reload: false
+
+training:
+  # Path to captured transaction data (shared volume from proxy)
+  data_path: "/app/data/captured"
+  
+  # Where to save trained models
+  model_output: "/app/models"
+  
+  # Auto-training configuration
+  auto_train:
+    enabled: true
+    interval_hours: 24
+    min_transactions: 1000
+    check_interval_seconds: 3600
+  
+  # Data validation
+  validation:
+    min_transactions: 10
+    max_transaction_age_days: 30
+    
+  # Training splits
+  test_split: 0.1
+  validation_split: 0.2
+
+model:
+  type: "xgboost"
+  
+  xgboost:
+    n_estimators: 100
+    max_depth: 10
+    learning_rate: 0.1
+    min_child_weight: 1
+    subsample: 0.8
+    colsample_bytree: 0.8
+    objective: "reg:squarederror"
+    random_state: 42
+  
+  random_forest:
+    n_estimators: 100
+    max_depth: 20
+    min_samples_split: 5
+    min_samples_leaf: 2
+    random_state: 42
+  
+  versioning:
+    keep_last_n_models: 10
+    auto_cleanup: true
+
+features:
+  include:
+    - transaction_metadata
+    - temporal_features
+    - field_presence
+    - field_values
+  
+  normalize: true
+  normalization_method: "standard"
+
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: "/app/logs/trainer.log"
+  max_bytes: 10485760
+  backup_count: 5
+  console: true
+
+services:
+  proxy:
+    url: "${PROXY_URL:-http://ifm-proxy:5687}"
+    timeout: 30
+  
+  db_discovery:
+    url: "${DB_DISCOVERY_URL:-http://ifm-db-discovery:5690}"
+    timeout: 10
+
+monitoring:
+  enable_metrics: true
+  metrics_interval_seconds: 60
+  track_training_history: true

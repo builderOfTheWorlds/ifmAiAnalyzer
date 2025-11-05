@@ -1,0 +1,30 @@
+{
+  "generic": {
+    "baseTransactionA": {
+      "partyKey": "SPT_partyKey_001",
+      "userId": "SPT_user_001",
+      "transactionNormalizedDateTime": "2024-09-16T03:20:56.485-06:00",
+      "channel": "WEB"
+    },
+    "baseTransactionC": {
+      "transactionKey": "alert MK_min_100924_006",
+      "transactionType": "WIRE",
+      "transactionNormalizedAmount": 1250.50
+    },
+    "monetaryTransactionA": {
+      "isOriginated": false
+    },
+    "monetaryTransactionB": {
+      "payeeAccountKey": "payeeSPTAccountKey_001",
+      "fundsDirectionCd": "O",
+      "payeeDataAccountNumber": "payeeSPTDataAccountNumber_001"
+    },
+    "partyReference": {
+      "partyType": "INDIVIDUAL"
+    },
+    "trxPayeeAccountData": {
+      "routingNumber": "12312511",
+      "routingType": "ABA"
+    }
+  }
+}

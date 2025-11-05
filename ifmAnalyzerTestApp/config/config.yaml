@@ -1,0 +1,56 @@
+app:
+  name: "IFM Analyzer Test Application"
+  host: "0.0.0.0"   # listens on all interfaces inside container
+  port: 2345
+  debug: true
+
+database:
+  host: "postgres"  # Docker service name for Postgres container
+  port: 5432
+  name: "ifm_test_db"
+  user: "ifm_user"
+  password: "ifm_password"
+  pool_size: 10
+  max_overflow: 20
+  pool_pre_ping: true
+
+redis:
+  host: "redis"    # Docker service name for Redis container
+  port: 6379
+  db: 0
+
+celery:
+  broker_url: "redis://redis:6379/0"         # use service name, not localhost
+  result_backend: "redis://redis:6379/0"     # use service name, not localhost
+  task_serializer: "json"
+  result_serializer: "json"
+  accept_content: ["json"]
+  timezone: "UTC"
+
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - [%(filename)s:%(lineno)d] - %(message)s"
+  date_format: "%Y-%m-%d %H:%M:%S"
+  file:
+    enabled: true
+    path: "logs/ifm_analyzer.log"
+    max_bytes: 10485760  # 10MB
+    backup_count: 5
+  console:
+    enabled: true
+
+metadata:
+  # Metadata fields for AI model training
+  fields:
+    - transaction_velocity_1h
+    - transaction_velocity_24h
+    - transaction_velocity_7d
+    - amount_deviation_score
+    - time_anomaly_score
+    - geographic_risk_score
+    - account_age_days
+    - payee_first_time_flag
+    - cross_channel_activity_count
+    - routing_number_risk_score
+    - sequential_pattern_score
+    - rounded_amount_flag

@@ -1,0 +1,336 @@
+services:
+    # ============================================================================
+    # Infrastructure Services
+    # ============================================================================
+    
+    postgres:
+        image: postgres:15-alpine
+        container_name: ifm_postgres
+        environment:
+            POSTGRES_DB: ${DB_NAME:-ifm_test_db}
+            POSTGRES_USER: ${DB_USER:-ifm_user}
+            POSTGRES_PASSWORD: ${DB_PASSWORD:-ifm_password}
+            POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+            - "5432:5432"
+        volumes:
+            - postgres_data:/var/lib/postgresql/data
+            - ./docker/init-db.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-ifm_user} -d ${DB_NAME:-ifm_test_db}"]
+            interval: 5s
+            timeout: 5s
+            retries: 5
+        networks:
+            - ifm_shared_network
+        restart: "no"
+
+    redis:
+        image: redis:7-alpine
+        container_name: ifm_redis
+        ports:
+            - "6379:6379"
+        networks:
+            - ifm_shared_network
+        healthcheck:
+            test: ["CMD", "redis-cli", "ping"]
+            interval: 5s
+            timeout: 3s
+            retries: 5
+        restart: "no"
+
+    # ============================================================================
+    # IFM Microservices
+    # ============================================================================
+
+    db-discovery:
+        build:
+            context: ../ifm-db-discovery
+            dockerfile: Dockerfile
+        container_name: ifm_db_discovery
+        environment:
+            - DB_HOST=postgres
+            - DB_PORT=5432
+            - DB_NAME=${DB_NAME:-ifm_test_db}
+            - DB_USER=${DB_USER:-ifm_user}
+            - DB_PASSWORD=${DB_PASSWORD:-ifm_password}
+        ports:
+            - "5690:5690"
+        depends_on:
+            postgres:
+                condition: service_healthy
+        volumes:
+            - discovery_cache:/app/cache
+            - discovery_logs:/app/logs
+        networks:
+            - ifm_shared_network
+        healthcheck:
+            test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5690/health').read()"]
+            interval: 10s
+            timeout: 5s
+            retries: 3
+            start_period: 15s
+        restart: "no"
+
+    target-app:
+        build:
+            context: ../ifmAnalyzerTestApp
+            dockerfile: Dockerfile
+        container_name: ifm_target_app
+        working_dir: /app
+        command: python app/api.py
+        environment:
+            - DATABASE_HOST=postgres
+            - DATABASE_PORT=5432
+            - DATABASE_NAME=${DB_NAME:-ifm_test_db}
+            - DATABASE_USER=${DB_USER:-ifm_user}
+            - DATABASE_PASSWORD=${DB_PASSWORD:-ifm_password}
+            - REDIS_HOST=redis
+            - REDIS_PORT=6379
+            - PYTHONUNBUFFERED=1
+            - PYTHONPATH=/app
+        ports:
+            - "2345:2345"
+        depends_on:
+            postgres:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
+        volumes:
+            - ../ifmAnalyzerTestApp/config:/app/config:ro
+            - ../ifmAnalyzerTestApp/logs:/app/logs
+        networks:
+            - ifm_shared_network
+        healthcheck:
+            test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:2345/ifmAnalyzerTestApp/health').read()"]
+            interval: 10s
+            timeout: 5s
+            retries: 3
+            start_period: 15s
+        restart: "no"
+
+    celery-worker:
+        build:
+            context: ../ifmAnalyzerTestApp
+            dockerfile: Dockerfile
+        container_name: ifm_celery_worker
+        working_dir: /app
+        command: celery -A app.tasks worker --loglevel=info
+        environment:
+            - DATABASE_HOST=postgres
+            - DATABASE_PORT=5432
+            - DATABASE_NAME=${DB_NAME:-ifm_test_db}
+            - DATABASE_USER=${DB_USER:-ifm_user}
+            - DATABASE_PASSWORD=${DB_PASSWORD:-ifm_password}
+            - REDIS_HOST=redis
+            - REDIS_PORT=6379
+            - PYTHONUNBUFFERED=1
+            - PYTHONPATH=/app
+        depends_on:
+            postgres:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
+        volumes:
+            - ../ifmAnalyzerTestApp/config:/app/config:ro
+            - ../ifmAnalyzerTestApp/logs:/app/logs
+        networks:
+            - ifm_shared_network
+        restart: "no"
+
+    proxy:
+        build:
+            context: ../ifm-proxy
+            dockerfile: Dockerfile
+        container_name: ifm_proxy
+        environment:
+            - TARGET_URL=http://target-app:2345/ifmAnalyzerTestApp/receive/json
+            - DB_DISCOVERY_URL=http://db-discovery:5690
+            - DB_HOST=postgres
+            - DB_PORT=5432
+            - DB_NAME=${DB_NAME:-ifm_test_db}
+            - DB_USER=${DB_USER:-ifm_user}
+            - DB_PASSWORD=${DB_PASSWORD:-ifm_password}
+            - PYTHONUNBUFFERED=1
+        ports:
+            - "5687:5687"
+        depends_on:
+            target-app:
+                condition: service_healthy
+            db-discovery:
+                condition: service_healthy
+            postgres:
+                condition: service_healthy
+        volumes:
+            - proxy_data:/app/data
+            - proxy_logs:/app/logs
+        healthcheck:
+            test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5687/health').read()"]
+            interval: 10s
+            timeout: 5s
+            retries: 3
+            start_period: 15s
+        networks:
+            - ifm_shared_network
+        restart: "no"
+
+    ml-trainer:
+        build:
+            context: ../ifm-ml-trainer
+            dockerfile: Dockerfile
+        container_name: ifm_ml_trainer
+        environment:
+            - DATA_SOURCE=http://proxy:5687
+            - DB_DISCOVERY_URL=http://db-discovery:5690
+            - AUTO_TRAIN_ENABLED=${AUTO_TRAIN_ENABLED:-true}
+            - TRAINING_INTERVAL=${TRAINING_INTERVAL:-24}
+            - MIN_TRANSACTIONS=${MIN_TRANSACTIONS:-100}
+            - PYTHONUNBUFFERED=1
+        ports:
+            - "5688:5688"
+        depends_on:
+            proxy:
+                condition: service_healthy
+            db-discovery:
+                condition: service_healthy
+        volumes:
+            - proxy_data:/app/data:ro  # Or ../ifm-proxy/data:/app/data:ro
+            - ../ifm-ml-trainer/models:/app/models
+            - ../ifm-ml-trainer/logs:/app/logs
+        healthcheck:
+            test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5688/health').read()"]
+            interval: 10s
+            timeout: 5s
+            retries: 3
+            start_period: 15s
+        networks:
+            - ifm_shared_network
+        restart: "no"
+
+    nlq-service:
+        build:
+            context: ../ifm-nlq-service
+            dockerfile: Dockerfile
+        container_name: ifm_nlq_service
+        environment:
+            - MODELS_PATH=/app/models
+            - DB_DISCOVERY_URL=http://db-discovery:5690
+            - ML_TRAINER_URL=http://ml-trainer:5688
+            - LLM_API_KEY=${LLM_API_KEY:-}
+            - OLLAMA_HOST=${OLLAMA_HOST:-http://host.docker.internal:11434}
+            - PYTHONUNBUFFERED=1
+        ports:
+            - "5689:5689"
+        depends_on:
+            ml-trainer:
+                condition: service_healthy
+            db-discovery:
+                condition: service_healthy
+        volumes:
+            - trainer_models:/app/models:ro  # Read-only access to models
+            - nlq_logs:/app/logs
+        healthcheck:
+            test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5689/health').read()"]
+            interval: 10s
+            timeout: 5s
+            retries: 3
+            start_period: 15s
+        networks:
+            - ifm_shared_network
+        restart: "no"
+
+    # ============================================================================
+    # Manager Dashboard
+    # ============================================================================
+
+    dashboard:
+        build:
+            context: ../ifm-manager-dashboard/backend
+            dockerfile: Dockerfile
+        container_name: ifm_dashboard
+        ports:
+            - "5691:5691"
+        volumes:
+            - /var/run/docker.sock:/var/run/docker.sock:ro  # Docker socket for monitoring
+            - ../ifm-manager-dashboard/web:/app/web:ro
+            - trx_sender_state:/tmp:ro  # Read-only access to transaction sender state
+        networks:
+            - ifm_shared_network
+        healthcheck:
+            test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5691/health').read()"]
+            interval: 10s
+            timeout: 5s
+            retries: 3
+            start_period: 10s
+        restart: "no"
+
+    # ============================================================================
+    # Manual Services (requires --profile manual)
+    # ============================================================================
+
+    transaction-sender:
+        build:
+            context: ../ifmAnalyzerTrxSender
+            dockerfile: Dockerfile
+        container_name: ifm_transaction_sender
+        profiles:
+            - manual
+        command: python run_with_status.py
+        environment:
+            - ENABLED=true
+            - API_ENDPOINT=${TRX_API_ENDPOINT:-http://proxy:5687}
+            - API_KEY=${TRX_API_KEY:-}
+            - RATE_LIMIT=${TRX_RATE_LIMIT:-0}
+            - BATCH_SIZE=${TRX_BATCH_SIZE:-10}
+            - RETRY_ON_FAILURE=${TRX_RETRY_ON_FAILURE:-false}
+            - MAX_RETRIES=${TRX_MAX_RETRIES:-3}
+            - EXCEL_FILE=${TRX_EXCEL_FILE:-/app/data/transactions.xlsx}
+            - JSON_TEMPLATE=${TRX_JSON_TEMPLATE:-/app/config/template.json}
+            - LOG_LEVEL=${TRX_LOG_LEVEL:-INFO}
+        depends_on:
+            - proxy
+        volumes:
+            - ../ifmAnalyzerTrxSender/config:/app/config
+            - ../ifmAnalyzerTrxSender/data:/app/data
+            - ../ifmAnalyzerTrxSender/logs:/app/logs
+            - ../ifmAnalyzerTrxSender/sampleJson:/app/sampleJson
+            - trx_sender_state:/tmp:rw  # Shared state file location
+        networks:
+            - ifm_shared_network
+        restart: "no"
+
+# ============================================================================
+# Docker Volumes
+# ============================================================================
+volumes:
+    postgres_data:
+        driver: local
+    discovery_cache:
+        driver: local
+    discovery_logs:
+        driver: local
+    proxy_data:
+        driver: local
+    proxy_logs:
+        driver: local
+    trainer_models:
+        driver: local
+    trainer_logs:
+        driver: local
+    nlq_logs:
+        driver: local
+    trx_sender_logs:
+        driver: local
+    trx_sender_state:
+        driver: local
+
+# ============================================================================
+# Docker Networks
+# ============================================================================
+networks:
+    ifm_shared_network:
+        name: ifm_shared_network
+        driver: bridge
+        ipam:
+            config:
+                - subnet: 172.28.0.0/16

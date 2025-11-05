@@ -1,0 +1,3 @@
+For this POC lets add a few more fields, I've uploaded a file to the tests dir fullSample.json, this example has 500+ fields, but thats too many for POC.
+I want you to analyze the json file and use what you know about financial transactions to create a short version that has ~50 of the most significant fields
+Then write that json to a new file for my review before we procede with the update

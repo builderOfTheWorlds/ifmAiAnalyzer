@@ -1,0 +1,23 @@
+version: '3.8'
+
+services:
+  ifm-ml-trainer:
+    build: .
+    container_name: ifm-ml-trainer
+    ports:
+      - "5688:5688"
+    volumes:
+      # Mount local directories to container
+      - ./data:/app/data
+      - ../ifm-ml-trainer/models:/app/models
+      - ./logs:/app/logs
+      - ./config:/app/config:ro  # Read-only config
+    environment:
+      - CONFIG_PATH=/app/config/config.docker.yaml
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5688/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s

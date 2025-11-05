@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IFM Manager Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            padding: 20px;
+        }
+
+        .header {
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        h2 {
+            font-size: 22px;
+            margin: 30px 0 15px 0;
+            color: #94a3b8;
+        }
+
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .service-card {
+            background: #1e293b;
+            border-radius: 12px;
+            padding: 20px;
+            border: 2px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .service-card:hover {
+            border-color: #3b82f6;
+        }
+
+        .service-card.healthy {
+            border-left: 4px solid #10b981;
+        }
+
+        .service-card.unhealthy {
+            border-left: 4px solid #ef4444;
+        }
+
+        .service-card.starting {
+            border-left: 4px solid #f59e0b;
+        }
+
+        .service-name {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .service-status {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .badge {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .badge.healthy {
+            background: #10b98120;
+            color: #10b981;
+        }
+
+        .badge.unhealthy {
+            background: #ef444420;
+            color: #ef4444;
+        }
+
+        .badge.running {
+            background: #3b82f620;
+            color: #3b82f6;
+        }
+
+        .badge.exited {
+            background: #6b728020;
+            color: #94a3b8;
+        }
+
+        .badge.training {
+            background: #f59e0b20;
+            color: #f59e0b;
+        }
+
+        .badge.idle {
+            background: #10b98120;
+            color: #10b981;
+        }
+
+        .service-info {
+            font-size: 13px;
+            color: #94a3b8;
+            margin-top: 10px;
+        }
+
+        .refresh-btn {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background 0.2s;
+        }
+
+        .refresh-btn:hover {
+            background: #2563eb;
+        }
+
+        .refresh-btn:disabled {
+            background: #334155;
+            cursor: not-allowed;
+        }
+
+        .last-updated {
+            color: #64748b;
+            font-size: 13px;
+            margin-left: 15px;
+        }
+
+        .error {
+            background: #7f1d1d;
+            color: #fecaca;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #64748b;
+        }
+
+        /* ML Model Card Styles */
+        .ml-card {
+            background: #1e293b;
+            border-radius: 12px;
+            padding: 20px;
+            border: 2px solid #6366f1;
+            grid-column: 1 / -1;
+        }
+
+        .ml-sections {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 15px;
+        }
+
+        .ml-section {
+            background: #0f172a;
+            border-radius: 8px;
+            padding: 15px;
+        }
+
+        .ml-section h3 {
+            font-size: 16px;
+            margin-bottom: 12px;
+            color: #94a3b8;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .metric-card {
+            background: #1e293b;
+            padding: 12px;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .metric-value {
+            font-size: 24px;
+            font-weight: 600;
+            color: #3b82f6;
+        }
+
+        .metric-label {
+            font-size: 12px;
+            color: #94a3b8;
+            margin-top: 4px;
+        }
+
+        .prediction-input {
+            width: 100%;
+            background: #1e293b;
+            border: 1px solid #334155;
+            color: #e2e8f0;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 14px;
+            margin-bottom: 10px;
+            font-family: inherit;
+        }
+
+        .prediction-input:focus {
+            outline: none;
+            border-color: #3b82f6;
+        }
+
+        .prediction-result {
+            background: #1e293b;
+            padding: 12px;
+            border-radius: 6px;
+            margin-top: 10px;
+            font-size: 13px;
+        }
+
+        .model-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        .model-table th {
+            background: #1e293b;
+            padding: 8px;
+            text-align: left;
+            font-size: 12px;
+            color: #94a3b8;
+            border-bottom: 1px solid #334155;
+        }
+
+        .model-table td {
+            padding: 8px;
+            font-size: 13px;
+            border-bottom: 1px solid #334155;
+        }
+
+        .model-table tr:hover {
+            background: #1e293b50;
+        }
+
+        .train-btn {
+            background: #10b981;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background 0.2s;
+            width: 100%;
+        }
+
+        .train-btn:hover {
+            background: #059669;
+        }
+
+        .train-btn:disabled {
+            background: #334155;
+            cursor: not-allowed;
+        }
+
+        .test-btn {
+            background: #6366f1;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background 0.2s;
+            width: 100%;
+        }
+
+        .test-btn:hover {
+            background: #4f46e5;
+        }
+
+        .test-btn:disabled {
+            background: #334155;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>IFM Manager Dashboard</h1>
+        <div>
+            <button class="refresh-btn" onclick="loadAll()">Refresh All</button>
+            <span class="last-updated" id="lastUpdated"></span>
+        </div>
+    </div>
+
+    <div id="error" class="error" style="display:none;"></div>
+    
+    <!-- ML Model Section -->
+    <h2>ML Model Management</h2>
+    <div id="mlLoading" class="loading" style="display:none;">Loading ML model data...</div>
+    <div id="mlError" class="error" style="display:none;"></div>
+    <div class="status-grid">
+        <div class="ml-card">
+            <div class="service-name">🤖 ML Model Trainer</div>
+            <div class="service-status">
+                <span class="badge" id="mlStatus">Loading...</span>
+                <span class="badge" id="mlHealth">Unknown</span>
+            </div>
+            <div class="service-info" id="mlInfo">Checking status...</div>
+
+            <div class="ml-sections">
+                <!-- Model Status -->
+                <div class="ml-section">
+                    <h3>Training Status</h3>
+                    <div id="trainingStatus">
+                        <div style="margin-bottom: 10px;">
+                            <strong>Status:</strong> <span id="trainStatus">Checking...</span>
+                        </div>
+                        <div style="margin-bottom: 10px;">
+                            <strong>Last Trained:</strong> <span id="lastTrained">N/A</span>
+                        </div>
+                        <button class="train-btn" id="trainBtn" onclick="trainModel()" disabled>
+                            Start Training
+                        </button>
+                        <div id="trainError" style="color: #ef4444; margin-top: 10px; display: none;"></div>
+                    </div>
+                </div>
+
+                <!-- Model Metrics -->
+                <div class="ml-section">
+                    <h3>Latest Model Metrics</h3>
+                    <div class="metrics-grid" id="metricsGrid">
+                        <div class="metric-card">
+                            <div class="metric-value" id="accuracy">--</div>
+                            <div class="metric-label">Accuracy</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-value" id="precision">--</div>
+                            <div class="metric-label">Precision</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-value" id="recall">--</div>
+                            <div class="metric-label">Recall</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-value" id="f1">--</div>
+                            <div class="metric-label">F1 Score</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Prediction Testing -->
+                <div class="ml-section">
+                    <h3>Test Predictions</h3>
+                    <textarea 
+                        class="prediction-input" 
+                        id="predictionInput" 
+                        rows="3" 
+                        placeholder="Enter sensor data or natural language query...&#10;Example: What is the status of sensor 12345?"></textarea>
+                    <button class="test-btn" id="testBtn" onclick="testPrediction()">
+                        Test Prediction
+                    </button>
+                    <div id="predictionResult" style="display: none;"></div>
+                </div>
+            </div>
+
+            <!-- Model History -->
+            <div class="ml-section" style="margin-top: 20px;">
+                <h3>Model History</h3>
+                <div id="modelHistoryContainer">
+                    <table class="model-table" id="modelTable">
+                        <thead>
+                            <tr>
+                                <th>Trained At</th>
+                                <th>Accuracy</th>
+                                <th>Precision</th>
+                                <th>Recall</th>
+                                <th>F1 Score</th>
+                            </tr>
+                        </thead>
+                        <tbody id="modelHistory">
+                            <tr><td colspan="5" style="text-align: center; color: #64748b;">Loading history...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Services Section -->
+    <h2>Docker Services</h2>
+    <div id="loading" class="loading">Loading services...</div>
+    <div id="services" class="status-grid"></div>
+
+    <script>
+        const API_URL = window.location.hostname === 'localhost' 
+            ? 'http://localhost:5691' 
+            : 'http://dashboard:5691';
+        
+        // Use backend proxy for ML services to avoid CORS issues
+        const ML_API_URL = `${API_URL}/api/ml`;
+        const NLQ_API_URL = `${API_URL}/api/nlq`;
+
+        function getHealthClass(status, health) {
+            if (health === 'healthy') return 'healthy';
+            if (health === 'unhealthy' || status === 'exited') return 'unhealthy';
+            return 'starting';
+        }
+
+        function formatTime(timestamp) {
+            const date = new Date(timestamp);
+            const now = new Date();
+            const diffMs = now - date;
+            const diffMins = Math.floor(diffMs / 60000);
+            
+            if (diffMins < 1) return 'Just now';
+            if (diffMins < 60) return `${diffMins}m ago`;
+            if (diffMins < 1440) return `${Math.floor(diffMins / 60)}h ago`;
+            return date.toLocaleString();
+        }
+
+        function formatMetric(value) {
+            if (value === null || value === undefined) return '--';
+            return (value * 100).toFixed(2) + '%';
+        }
+
+        async function loadServices() {
+            const loadingEl = document.getElementById('loading');
+            const servicesEl = document.getElementById('services');
+            const errorEl = document.getElementById('error');
+            const lastUpdatedEl = document.getElementById('lastUpdated');
+
+            loadingEl.style.display = 'block';
+            errorEl.style.display = 'none';
+
+            try {
+                const response = await fetch(`${API_URL}/api/services`);
+                if (!response.ok) throw new Error('Failed to fetch services');
+                
+                const data = await response.json();
+                
+                servicesEl.innerHTML = data.services.map(service => {
+                    const isTransactionSender = service.name === 'ifm_transaction_sender';
+                    let lastRunInfo = '';
+                    
+                    if (isTransactionSender && service.last_run) {
+                        const lr = service.last_run;
+                        const statusColor = lr.failed_count > 0 ? '#f59e0b' : '#10b981';
+                        lastRunInfo = `
+                            <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid #334155;">
+                                <div style="font-size: 12px; color: #94a3b8; margin-bottom: 5px;">Last Run: ${formatTime(lr.last_run)}</div>
+                                ${lr.success_count !== null ? `
+                                    <div style="font-size: 12px;">
+                                        <span style="color: #10b981;">✓ ${lr.success_count} success</span>
+                                        ${lr.failed_count > 0 ? `<span style="color: #ef4444; margin-left: 10px;">✗ ${lr.failed_count} failed</span>` : ''}
+                                    </div>
+                                ` : ''}
+                            </div>
+                        `;
+                    }
+                    
+                    return `
+                        <div class="service-card ${getHealthClass(service.status, service.health)}">
+                            <div class="service-name">
+                                ${service.name.replace('ifm_', '')}
+                                ${isTransactionSender ? '<span style="font-size: 11px; color: #64748b; margin-left: 8px;">[Manual]</span>' : ''}
+                            </div>
+                            <div class="service-status">
+                                <span class="badge ${service.status === 'running' ? 'running' : 'exited'}">${service.status}</span>
+                                ${service.health !== 'none' ? `<span class="badge ${service.health === 'healthy' ? 'healthy' : 'unhealthy'}">${service.health}</span>` : ''}
+                            </div>
+                            <div class="service-info">
+                                <div>ID: ${service.id}</div>
+                                <div>Image: ${service.image}</div>
+                                ${lastRunInfo}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                lastUpdatedEl.textContent = `Last updated: ${formatTime(data.timestamp)}`;
+                
+            } catch (error) {
+                errorEl.textContent = `Error: ${error.message}`;
+                errorEl.style.display = 'block';
+            } finally {
+                loadingEl.style.display = 'none';
+            }
+        }
+
+        async function loadMLStatus() {
+            const mlError = document.getElementById('mlError');
+            const mlStatus = document.getElementById('mlStatus');
+            const mlHealth = document.getElementById('mlHealth');
+            const mlInfo = document.getElementById('mlInfo');
+            const trainStatus = document.getElementById('trainStatus');
+            const lastTrained = document.getElementById('lastTrained');
+            const trainBtn = document.getElementById('trainBtn');
+
+            try {
+                // Check ML Trainer health
+                const healthResponse = await fetch(`${ML_API_URL}/health`);
+                const healthData = await healthResponse.json();
+                
+                if (healthData.status === 'healthy') {
+                    mlStatus.textContent = 'Running';
+                    mlStatus.className = 'badge running';
+                    mlHealth.textContent = 'Healthy';
+                    mlHealth.className = 'badge healthy';
+                    mlInfo.textContent = `ML Trainer is operational`;
+                } else {
+                    mlStatus.textContent = 'Issues';
+                    mlStatus.className = 'badge unhealthy';
+                    mlHealth.textContent = 'Unhealthy';
+                    mlHealth.className = 'badge unhealthy';
+                    mlInfo.textContent = `Status: ${healthData.status}`;
+                }
+
+                // Get training status
+                try {
+                    const statusResponse = await fetch(`${ML_API_URL}/status`);
+                    const statusData = await statusResponse.json();
+                    
+                    if (statusData.is_training) {
+                        trainStatus.textContent = 'Training in progress...';
+                        trainStatus.style.color = '#f59e0b';
+                        trainBtn.disabled = true;
+                    } else {
+                        trainStatus.textContent = 'Idle';
+                        trainStatus.style.color = '#10b981';
+                        trainBtn.disabled = false;
+                    }
+
+                    if (statusData.last_training) {
+                        lastTrained.textContent = formatTime(statusData.last_training);
+                    }
+                } catch (err) {
+                    trainStatus.textContent = 'Unknown';
+                    trainBtn.disabled = false;
+                }
+
+                mlError.style.display = 'none';
+            } catch (error) {
+                mlStatus.textContent = 'Offline';
+                mlStatus.className = 'badge exited';
+                mlHealth.textContent = 'Unavailable';
+                mlHealth.className = 'badge exited';
+                mlInfo.textContent = 'ML Trainer service is not reachable';
+                mlError.textContent = `ML Trainer Error: ${error.message}`;
+                mlError.style.display = 'block';
+                trainBtn.disabled = true;
+            }
+        }
+
+        async function loadMLMetrics() {
+            try {
+                const response = await fetch(`${ML_API_URL}/metrics`);
+                const data = await response.json();
+                
+                if (data.latest) {
+                    document.getElementById('accuracy').textContent = formatMetric(data.latest.accuracy);
+                    document.getElementById('precision').textContent = formatMetric(data.latest.precision);
+                    document.getElementById('recall').textContent = formatMetric(data.latest.recall);
+                    document.getElementById('f1').textContent = formatMetric(data.latest.f1_score);
+                }
+            } catch (error) {
+                console.error('Failed to load ML metrics:', error);
+            }
+        }
+
+        async function loadMLHistory() {
+            const historyTbody = document.getElementById('modelHistory');
+            
+            try {
+                const response = await fetch(`${ML_API_URL}/models/history`);
+                const data = await response.json();
+                
+                if (data.models && data.models.length > 0) {
+                    historyTbody.innerHTML = data.models.slice(0, 10).map(model => `
+                        <tr>
+                            <td>${formatTime(model.trained_at)}</td>
+                            <td>${formatMetric(model.metrics.accuracy)}</td>
+                            <td>${formatMetric(model.metrics.precision)}</td>
+                            <td>${formatMetric(model.metrics.recall)}</td>
+                            <td>${formatMetric(model.metrics.f1_score)}</td>
+                        </tr>
+                    `).join('');
+                } else {
+                    historyTbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: #64748b;">No models trained yet</td></tr>';
+                }
+            } catch (error) {
+                historyTbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: #ef4444;">Failed to load history</td></tr>';
+            }
+        }
+
+        async function trainModel() {
+            const trainBtn = document.getElementById('trainBtn');
+            const trainError = document.getElementById('trainError');
+            const trainStatus = document.getElementById('trainStatus');
+            
+            trainBtn.disabled = true;
+            trainBtn.textContent = 'Training...';
+            trainError.style.display = 'none';
+            
+            try {
+                const response = await fetch(`${ML_API_URL}/train`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({})
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Failed to start training');
+                }
+                
+                const data = await response.json();
+                trainStatus.textContent = 'Training started!';
+                trainStatus.style.color = '#f59e0b';
+                
+                // Reload ML data after a delay
+                setTimeout(() => {
+                    loadMLStatus();
+                    loadMLMetrics();
+                    loadMLHistory();
+                }, 2000);
+                
+            } catch (error) {
+                trainError.textContent = `Error: ${error.message}`;
+                trainError.style.display = 'block';
+                trainBtn.disabled = false;
+                trainBtn.textContent = 'Start Training';
+            }
+        }
+
+        async function testPrediction() {
+            const input = document.getElementById('predictionInput');
+            const resultDiv = document.getElementById('predictionResult');
+            const testBtn = document.getElementById('testBtn');
+            
+            if (!input.value.trim()) {
+                alert('Please enter a query or sensor data');
+                return;
+            }
+            
+            testBtn.disabled = true;
+            testBtn.textContent = 'Testing...';
+            resultDiv.style.display = 'none';
+            
+            try {
+                // Try NLQ service via proxy
+                const response = await fetch(`${NLQ_API_URL}/query`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        query: input.value
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Prediction failed');
+                }
+                
+                const data = await response.json();
+                
+                resultDiv.innerHTML = `
+                    <div class="prediction-result">
+                        <div style="margin-bottom: 8px;"><strong>Result:</strong></div>
+                        <div style="background: #0f172a; padding: 10px; border-radius: 4px; font-family: monospace; font-size: 12px;">
+                            ${JSON.stringify(data, null, 2)}
+                        </div>
+                    </div>
+                `;
+                resultDiv.style.display = 'block';
+                
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="prediction-result" style="border-left: 3px solid #ef4444;">
+                        <strong style="color: #ef4444;">Error:</strong> ${error.message}
+                    </div>
+                `;
+                resultDiv.style.display = 'block';
+            } finally {
+                testBtn.disabled = false;
+                testBtn.textContent = 'Test Prediction';
+            }
+        }
+
+        async function loadAll() {
+            await Promise.all([
+                loadServices(),
+                loadMLStatus(),
+                loadMLMetrics(),
+                loadMLHistory()
+            ]);
+        }
+
+        // Load everything on page load
+        loadAll();
+
+        // Auto-refresh every 30 seconds
+        setInterval(() => {
+            loadServices();
+            loadMLStatus();
+            loadMLMetrics();
+        }, 30000);
+
+        // Refresh ML history every 60 seconds
+        setInterval(loadMLHistory, 60000);
+    </script>
+</body>
+</html>

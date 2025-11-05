@@ -1,0 +1,31 @@
+version: '3.8'
+
+services:
+  dashboard:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ifm_dashboard
+    ports:
+      - "5691:5691"
+    volumes:
+      # Mount Docker socket to allow container monitoring
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      # Mount web directory for serving frontend
+      - ./web:/app/web:ro
+    environment:
+      - FLASK_ENV=production
+      - PYTHONUNBUFFERED=1
+    restart: unless-stopped
+    networks:
+      - ifm-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5691/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+networks:
+  ifm-network:
+    driver: bridge
